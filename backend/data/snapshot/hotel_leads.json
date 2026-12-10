@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "captured_at": "2026-12-10",
+  "source": "公开搜索结果（携程 / 艺龙 / 同程 酒店详情页）",
+  "note": "只含名称、区域、来源链接与摘要，不含任何价格。预算一律走城市经验区间，实际价格以预订页为准。链接可能随平台改版失效。",
+  "cities": {
+    "成都": [
+      {
+        "name": "汉庭酒店(成都天府广场地铁站店)",
+        "area": "天府广场",
+        "source_url": "https://www.elong.com/hotel/hoteldetail?hotelId=94423946",
+        "snippet": "青羊区陕西街106号，地铁1/2号线天府广场站步行约5分钟，近人民公园、宽窄巷子"
+      },
+      {
+        "name": "汉庭酒店(成都天府广场春熙路店)",
+        "area": "春熙路/天府广场",
+        "source_url": "https://m.ctrip.com/html5/hotel/hoteldetail/116938551.html",
+        "snippet": "锦江区东御街55号，靠近春熙路与天府广场商圈"
+      },
+      {
+        "name": "汉庭酒店(成都天府广场太古里店)",
+        "area": "春熙路/太古里",
+        "source_url": "https://www.ly.com/hotel/hoteldetail?city=324&hotelId=90376604",
+        "snippet": "锦江区大业路55号，毗邻太古里与春熙路"
+      },
+      {
+        "name": "成都太古里春熙路步行街亚朵酒店",
+        "area": "春熙路/太古里",
+        "source_url": "https://m.ctrip.com/html5/hotel/hoteldetail/96573883.html",
+        "snippet": "锦江区福兴街30号，地铁2/3号线春熙路站D出口步行约4分钟"
+      },
+      {
+        "name": "成都春熙路IFS亚朵酒店",
+        "area": "春熙路/IFS",
+        "source_url": "https://m.ctrip.com/webapp/hotel/hoteldetail/3668886.html",
+        "snippet": "红星路二段，紧邻太古里与春熙路步行街，近地铁市二医院站"
+      }
+    ]
+  }
+}

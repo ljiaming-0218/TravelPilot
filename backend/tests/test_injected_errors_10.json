@@ -1,0 +1,310 @@
+{
+  "note": "P1 verifier 的固定注入错误集。每次改校验规则都跑一遍，检出率记为 x/10。expected_code 必须出现在 report.issues 里，且 severity 与 expected_severity 一致。",
+  "cases": [
+    {
+      "id": "overlap_01",
+      "description": "同一天两个景点时间重叠：武侯祠 09:00-11:00 与杜甫草堂 10:30-12:00",
+      "expected_code": "time_overlap",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "09:00", "end": "11:00" },
+            { "poi_id": "dufu_thatched_cottage", "name": "成都杜甫草堂博物馆", "start": "10:30", "end": "12:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "reversed_02",
+      "description": "时间区间倒置：结束时间早于开始时间",
+      "expected_code": "time_overlap",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "11:00", "end": "09:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "closed_poi_03",
+      "description": "排入闭馆景点：金沙遗址博物馆 2025-12-05 至 2027-04-30 闭馆",
+      "expected_code": "poi_closed",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "jinsha_site_museum", "name": "成都金沙遗址博物馆", "start": "10:00", "end": "12:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "closed_weekday_04",
+      "description": "闭馆日出行：成都博物馆周一闭馆，却排在 2026-12-14（周一）",
+      "expected_code": "opening_hours",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-14"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-14",
+          "stops": [
+            { "poi_id": "chengdu_museum", "name": "成都博物馆", "start": "10:00", "end": "12:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "before_open_05",
+      "description": "早于开放时间：武侯祠 9:00 开放，却排 08:00 入馆",
+      "expected_code": "opening_hours",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "08:00", "end": "10:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "after_last_entry_06",
+      "description": "晚于停止入馆：武侯祠 17:00 停止入馆，却排 17:30 入馆",
+      "expected_code": "opening_hours",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "17:30", "end": "18:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "after_close_07",
+      "description": "超出闭馆时间：武侯祠 18:00 闭馆，却排到 18:30",
+      "expected_code": "opening_hours",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "17:00", "end": "18:30" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "budget_08",
+      "description": "预算超支：合计 3200 元，预算上限 3000 元",
+      "expected_code": "budget_exceeded",
+      "expected_severity": "error",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 3,
+        "nights": 2,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "wuhou_shrine", "name": "成都武侯祠博物馆", "start": "09:30", "end": "11:30" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "transport", "label": "重庆→成都 高铁", "amount": 800, "source": "actual", "verified": true },
+          { "category": "lodging", "label": "住宿 2 晚", "amount": 550, "source": "city_median" },
+          { "category": "ticket", "label": "门票", "amount": 250, "source": "actual", "verified": true },
+          { "category": "dining", "label": "餐饮", "amount": 900, "source": "city_median" },
+          { "category": "other", "label": "其他", "amount": 700, "source": "ratio_fallback" }
+        ]
+      }
+    },
+    {
+      "id": "unverified_hours_09",
+      "description": "开放时间未获取：宽窄巷子无官方来源，校验器只能告警不能放行",
+      "expected_code": "unverified_hours",
+      "expected_severity": "warning",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "kuanzhai_alley", "name": "宽窄巷子", "start": "10:00", "end": "12:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    },
+    {
+      "id": "ambiguous_hours_10",
+      "description": "开放时间多时段：熊猫基地分季节上下午票，无法判定唯一窗口",
+      "expected_code": "ambiguous_hours",
+      "expected_severity": "warning",
+      "requirement": {
+        "origin_city": "重庆",
+        "destination_city": "chengdu",
+        "days": 1,
+        "nights": 0,
+        "people": 2,
+        "total_budget": 3000,
+        "start_date": "2026-12-15"
+      },
+      "days": [
+        {
+          "day_index": 1,
+          "date": "2026-12-15",
+          "stops": [
+            { "poi_id": "panda_base", "name": "成都大熊猫繁育研究基地", "start": "10:00", "end": "12:00" }
+          ]
+        }
+      ],
+      "budget": {
+        "cap": 3000,
+        "items": [
+          { "category": "lodging", "label": "住宿（0 晚）", "amount": 0, "source": "city_median" }
+        ]
+      }
+    }
+  ]
+}

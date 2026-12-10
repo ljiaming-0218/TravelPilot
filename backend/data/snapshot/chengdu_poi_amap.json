@@ -1,0 +1,575 @@
+{
+  "city": "成都",
+  "generated_at": "2026-12-09",
+  "source": "本地 chengdu_poi.json + 高德 POI 详情补缺",
+  "pois": [
+    {
+      "id": "panda_base",
+      "name": "成都大熊猫繁育研究基地",
+      "aliases": [
+        "熊猫基地"
+      ],
+      "lat": 30.7432278,
+      "lng": 104.1329312,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "3月—10月：上午票入园 7:30-12:00、下午票 12:00-17:00，18:00 开始清园；11月—次年2月：上午票 8:00-12:00、下午票 12:00-16:30，17:30 开始清园。熊猫塔 9:00-17:00（16:30 停止入场）",
+      "ticket_price": "成人票 55 元/人；学生票 27 元/人（本科及以下在读）；单人年票 168 元/年。60 周岁及以上老人、6 周岁或 1.3 米以下儿童免票且免预约；现役/退役军人、残疾人等免费不免票。观光车另计",
+      "reservation_required": true,
+      "indoor": false,
+      "suggested_duration_hours": "3-5（经验值，官网未给建议时长）",
+      "suitable_for": [
+        "亲子",
+        "动物爱好者",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.panda.org.cn/cn/service/ticket/",
+        "https://www.panda.org.cn/cn/service/opentime/"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "全线上实名预约，限流 8.5 万人次/日，可提前 14 日。观光车价格官网该页未列。户外为主，雨天与高温体验下降。"
+    },
+    {
+      "id": "dufu_thatched_cottage",
+      "name": "成都杜甫草堂博物馆",
+      "aliases": [
+        "杜甫草堂"
+      ],
+      "lat": 30.6619682,
+      "lng": 104.0244323,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "9:00-18:00（17:00 停止售票）；春节、劳动节、暑期、国庆等重大节假日延时为 8:30-18:30（17:30 停止售票），以公告为准",
+      "ticket_price": "全票 50 元/人·次，半票 25 元/人·次（全日制本科及以下学生），年票 100 元/人/年。60 周岁及以上、18 周岁（不含）以下、残疾人、现役军人等免费",
+      "reservation_required": true,
+      "indoor": false,
+      "suggested_duration_hours": "2-3（经验值，官网未给建议时长）",
+      "suitable_for": [
+        "诗词文学",
+        "亲子研学",
+        "园林摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "http://www.cddfct.com/go-c18.htm",
+        "http://www.cddfct.com/go-c19.htm",
+        "http://www.cddfct.com/go-c20.htm"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网仅 http 可达，https 与 WebFetch 均失败。园林户外为主。"
+    },
+    {
+      "id": "wuhou_shrine",
+      "name": "成都武侯祠博物馆",
+      "aliases": [
+        "武侯祠"
+      ],
+      "lat": 30.6475766,
+      "lng": 104.0489307,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "9:00-18:00（17:00 停止入馆）；夏季延时开放及惠民活动以官方实时公示为准",
+      "ticket_price": "全价票 50 元/人次，半价票 25 元/人次（18—23 周岁全日制本科及以下在校学生），年票 100 元/人/年。60 周岁及以上、18 周岁（不含）以下、残疾人、现役军人等免费",
+      "reservation_required": true,
+      "indoor": false,
+      "suggested_duration_hours": "2-3（经验值，官网未给建议时长）",
+      "suitable_for": [
+        "三国历史",
+        "亲子",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.wuhouci.net.cn/pwxx",
+        "https://www.wuhouci.net.cn/cgxz"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "最大承载量 218123 人、瞬时 42126 人，接近时暂停售票并分时段入园。文物区多台阶陡坡，行动不便者需陪同。官网与公众号系统每日 23:00—次日 1:00 维护。"
+    },
+    {
+      "id": "jinsha_site_museum",
+      "name": "成都金沙遗址博物馆",
+      "aliases": [
+        "金沙遗址"
+      ],
+      "lat": 30.6841481,
+      "lng": 104.0103201,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "未获取",
+      "ticket_price": "未获取",
+      "reservation_required": true,
+      "indoor": true,
+      "suggested_duration_hours": "2-3（经验值，闭馆前适用）",
+      "suitable_for": [
+        "古蜀文明",
+        "考古",
+        "亲子研学"
+      ],
+      "status": "closed",
+      "closed_note": "2025-12-05 至 2027-04-30 综合提升工程，全部区域暂停开放。行程校验应直接剔除该场馆。",
+      "source_urls": [
+        "https://www.jinshasitemuseum.com/node/179",
+        "https://www.jinshasitemuseum.com/info/694",
+        "https://www.jinshasitemuseum.com/info/4707"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "闭馆前开放时间为每日 9:00-18:00（17:00 停止入馆），每周一闭馆（法定节假日及 1、2、7、8 月除外）；闭馆前票价全价 70 元/人次、半价 35 元/人次。因当前无有效票价与开放时间，两字段写「未获取」，历史值仅作参考记录于此。"
+    },
+    {
+      "id": "chengdu_museum",
+      "name": "成都博物馆",
+      "aliases": [],
+      "lat": 30.6596691,
+      "lng": 104.0611267,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "周二—周四、周日 9:00-17:00（16:30 停止入馆）；周五、周六 9:00-20:30（20:00 停止入馆）；周一闭馆（法定节假日除外）",
+      "ticket_price": "常设展免费预约入馆；2026-04-30 至 2026-08-23 特展《钢铁与荣耀：意大利都灵王宫博物馆藏骑士文物展》单人票 50 元/人、优待票 25 元/人（持特展票无须重复预约入馆凭证）",
+      "reservation_required": true,
+      "indoor": true,
+      "suggested_duration_hours": "3-4（经验值，官网未给建议时长）",
+      "suitable_for": [
+        "综合历史",
+        "民俗",
+        "亲子",
+        "雨天备选"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.cdmuseum.com/zhinan/",
+        "https://www.cdmuseum.com/gonggao/202507/4050.html",
+        "https://www.cdmuseum.com/gonggao/202508/4061.html",
+        "https://www.cdmuseum.com/gonggao/202510/4131.html",
+        "https://www.cdmuseum.com/gonggao/202610/4542.html",
+        "https://cdmuseum.com/xinwen/202606/4396.html"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网参观指南与四篇公告均未标价，第三方称免费但非官方出处，不采信。仅官方微信公众号预约，可提前 14 天，未授权任何第三方；每日限流 20000 人。四层民俗展厅自 2025-10-16 闭展改造；负一层至二层扶梯更换施工至 2026-12-15。坐标用 OSM WGS84，官网所给百度 BD-09 坐标与 WGS84 相差约 1 公里，勿混用。 2026-12-09 补：票价取自成都博物馆官网 2026 年特展攻略，属于限时特展价，不是常设展票价；出行前以官网当日公告为准。"
+    },
+    {
+      "id": "sichuan_museum",
+      "name": "四川博物院",
+      "aliases": [],
+      "lat": 30.6631937,
+      "lng": 104.0315263,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "9:00-17:00（16:00 停止入馆），周二至周日开放，周一闭馆（国家法定节假日除外）",
+      "ticket_price": "未获取",
+      "reservation_required": true,
+      "indoor": true,
+      "suggested_duration_hours": "2-3（经验值，官网未给建议时长）",
+      "suitable_for": [
+        "巴蜀历史",
+        "书画",
+        "张大千",
+        "亲子",
+        "雨天备选"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.scmuseum.cn/Visit",
+        "https://www.scmuseum.cn/sccms/node/222?subnode=714"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网为 JS SPA，票价原文未取到（接口重放返回 401）；开放时间取自搜索引擎对官方页面的索引快照，需二次核实。必须微信公众号实名预约，官网声明从未授权第三方。6 岁及以下、60 岁及以上可刷身份证直接入馆。 2026-12-09 补：官网《参观指南》仍只列开放时间与预约方式，未标价；科普中国与同程平台称「免费开放、需微信公众号实名预约、0 元预约票」，非馆方原文，故票价仍标未获取，待 P3 核实。"
+    },
+    {
+      "id": "dujiangyan",
+      "name": "都江堰景区",
+      "aliases": [
+        "都江堰"
+      ],
+      "lat": 31.0034377,
+      "lng": 103.6093046,
+      "coord_source": "Photon (OSM)，WGS84",
+      "opening_hours": "1月1日—2月28日 8:00-17:00（17:00 起停售当日票）；3月1日—12月31日 8:00-18:00（17:30 停止售当日票）",
+      "ticket_price": "成人票 80 元/人；学生票 40 元/人（6 周岁-18 周岁或全日制本科以下学生）。6 周岁（含）以下或 1.3 米（含）以下儿童、65 周岁（含）以上老人、残疾人、现役军人、记者、导游等免票。门票不含观光车、步雲廊扶梯、讲解服务",
+      "reservation_required": false,
+      "indoor": false,
+      "suggested_duration_hours": "3（官网明确：游览约需 3 小时）",
+      "suitable_for": [
+        "水利工程",
+        "历史文化",
+        "亲子",
+        "徒步"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.djy517.com/online.html?channelCode=mpyd",
+        "https://www.djy517.com/travel-information.html?channelCode=tzgg"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "第三方称淡季 60 元、现场不售票，与官方门户冲突，以官方为准。距成都市区约 60 公里，属近郊一日游，跨城交通需单独核算。"
+    },
+    {
+      "id": "jinli_street",
+      "name": "锦里古街",
+      "aliases": [
+        "锦里",
+        "锦里文化旅游街区"
+      ],
+      "lat": 30.6484759,
+      "lng": 104.04738,
+      "coord_source": "Wikidata P625，WGS84（条目号未记录）",
+      "opening_hours": "全年开放。最佳游览时段 8:00-22:30；商家营业时段 9:00-22:00。夜间亮灯：夏季 19:00、冬季 18:00",
+      "ticket_price": "免费。重大节庆期间街区并入活动范围并收费：2026 武侯祠成都大庙会（2026-02-13 至 03-03）全价 40 元、半价 20 元，每日 21:30 起锦里街区对外免费开放",
+      "reservation_required": null,
+      "indoor": false,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "三国文化",
+        "川西民俗",
+        "非遗",
+        "市井烟火",
+        "夜游"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.cdjinli.com/",
+        "https://www.cdjinli.com/tour/map",
+        "https://www.cdjinli.com/news/detail/153",
+        "https://www.cdjinli.com/news/detail/154",
+        "https://www.cdjinli.com/news/detail/157"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网一手数据。2025-11 起街区升级改造，2025-12 至 2026-01 设施维护升级，施工期间部分路段临时管控、商铺围挡，仍可游览。官网未提及预约，未给建议时长与人群标签。 2026-12-09 补：标签取自锦里官网对街区业态的描述。官网只给「最佳游览时段 8:00-22:30」与「商家营业时段 9:00-22:00」，未给建议游览时长，故时长仍标未获取。"
+    },
+    {
+      "id": "kuanzhai_alley",
+      "name": "宽窄巷子",
+      "aliases": [],
+      "lat": 30.66734,
+      "lng": 104.04918,
+      "coord_source": "Wikidata Q10951691 P625，WGS84",
+      "opening_hours": "周一，周三至周日 00:00-24:00",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": false,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "清代街巷",
+        "川西民居",
+        "茶馆文化",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "https://restapi.amap.com/v3/place/detail?id=B001C7YCM4"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网 kzxz.com.cn 两次 fetch 均失败。网上流传的「2026 年起提前 7 天实名预约、分上下午场」说法出自同一批植入导流的自媒体，场次时间互相矛盾，疑似批量生成内容，不采信。indoor 为结构性判断，非官网数据。 2026-12-09 再查：官网 kzxz.com.cn 仍不可达；多源称全天开放、免费，但无一手原文，仍标未获取。标签为描述性判断，不是价格/时间/地点事实。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（宽窄巷子景区，POI B001C7YCM4）。"
+    },
+    {
+      "id": "peoples_park",
+      "name": "人民公园",
+      "aliases": [
+        "成都人民公园"
+      ],
+      "lat": 30.65945,
+      "lng": 104.05541,
+      "coord_source": "Wikidata Q16927648 P625，WGS84",
+      "opening_hours": "主园开闭园时间官网未列；兰草园/盆景园：5月1日—9月30日 8:30-17:30、10月1日—4月30日 9:00-17:00，周一闭园养护；四川保路运动史事陈列馆 9:00-17:00，周一休馆（法定节假日照常开放）",
+      "ticket_price": "免费（官网《游园须知》列明辛亥秋保路死事纪念碑与四川保路运动史事陈列馆免费参观；公园未列门票）",
+      "reservation_required": null,
+      "indoor": false,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "城市园林",
+        "茶馆文化",
+        "历史纪念地",
+        "亲子",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "https://cdpeoplespark.cn/go-c102.htm"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网 cdpeoplespark.cn fetch 失败。开放时间有 06:30-22:00 / 06:00-22:30 / 全天三种说法并存；花展是否收费亦冲突（免费 vs 12 元/人）。鹤鸣茶社为消费型（盖碗茶），非门票。indoor 为结构性判断，非官网数据。 2026-12-09 补：取自成都市人民公园官网《游园须知》。第三方称主园全天开放、冬季 6:30-22:00 / 夏季 6:00-22:30，与官网口径不一致，未采信为已核实事实。"
+    },
+    {
+      "id": "qingyang_palace",
+      "name": "青羊宫",
+      "aliases": [],
+      "lat": 30.664226,
+      "lng": 104.040286,
+      "coord_source": "Wikidata Q2121639 P625，WGS84",
+      "opening_hours": "08:00-17:30（最晚入园 17:00），特殊节日另行通知",
+      "ticket_price": "成人票 10 元/张；学生票 5 元/张（需学生证或学信网证明）。免票：1.2 米以下儿童、60 周岁及以上老人、现役及退役军人（凭优待证）、持残疾证残障人士、持导游证导游",
+      "reservation_required": false,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "道教文化",
+        "古建筑",
+        "历史文化",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "https://mp.weixin.qq.com/s?__biz=Mzg5NjcyOTc0MA==&mid=2247485853&idx=3&sn=f989ec7f5cbbe868e8cde4bc5351082a"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "未找到可访问的官网或官方公告页。开放时间有 8:00-18:00（冬季 17:00）/ 8:00-17:30 / 8:00-17:00 三种说法，免票年龄 60 岁与 65 岁两种，均非官方原文，不采信。 2026-12-09 补：开放时间、票价、免票政策取自青羊宫办公室官方公众号《青羊宫购票声明》（2025-01-02）。官方明确仅线下窗口购票，未与任何网络平台合作售票。"
+    },
+    {
+      "id": "wenshu_monastery",
+      "name": "文殊院",
+      "aliases": [],
+      "lat": 30.681333,
+      "lng": 104.078992,
+      "coord_source": "Wikidata Q11080015 P625，WGS84",
+      "opening_hours": "周一至周日 08:00-17:00 最晚进入16:30",
+      "ticket_price": "免费（官网《寺院简介》：全年免收门票、免费文明进香）",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "佛教文化",
+        "古建筑",
+        "文物",
+        "素食"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "http://konglin.net/wscy/bsjj.html",
+        "https://restapi.amap.com/v3/place/detail?id=B001C7WPBD"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官方站 konglin.org 两次 fetch 均失败。开放时间有 8:00-17:00 / 8:00-16:30 / 9:00-17:00 / 7:30-16:30 四种说法，门票「免费」与「5 元」冲突，均非官方原文，不采信。 2026-12-09 补：免票政策取自成都文殊院官网（空林人生佛教网）。开放时间官网仍未列；同程/去哪儿称 08:00-17:00（16:30 停止入园），非官方原文，仍未采信。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（文殊院，POI B001C7WPBD）。"
+    },
+    {
+      "id": "wangjianglou_park",
+      "name": "望江楼公园",
+      "aliases": [],
+      "lat": 30.63189,
+      "lng": 104.08988,
+      "coord_source": "Wikidata Q113164674 P625，WGS84",
+      "opening_hours": "周一至周日 09:00-18:00 最晚进入17:00；望江楼公园北门入口为文物保护区，将在18:00关闭。 南门、西门为园林开放区入口，将在21:00关闭。21:00后，市民游客可从公园西面小门进入园区。",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": false,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "竹文化",
+        "薛涛文化",
+        "古建筑",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "https://restapi.amap.com/v3/place/detail?id=B001C06R0O"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "官网 wangjianglou.com 已停止运行（首页返回「该站点已经被管理员停止运行」），景区当前无官方线上信息渠道。文物区时间有 8:00-18:00 / 9:00-18:00 / 6:00-18:00 三种说法；文物保护区 20 元、园林开放区免费为多源一致但非官方原文，不采信。indoor 为结构性判断，非官网数据。 2026-12-09 再查：官网仍不可达。多源称园林开放区 6:00-21:00 免费、文物保护区 8:00-18:00 收 20 元，但另有平台称 9:00-18:00，口径冲突，仍标未获取。标签为描述性判断。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（望江楼公园，POI B001C06R0O）。"
+    },
+    {
+      "id": "huanhuaxi_park",
+      "name": "浣花溪公园",
+      "aliases": [],
+      "lat": 30.65956,
+      "lng": 104.0275,
+      "coord_source": "Wikidata Q67936027 P625，WGS84",
+      "opening_hours": "06:00-22:00 最晚进入22:00",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": false,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "城市湿地",
+        "诗歌文化",
+        "亲子",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://query.wikidata.org/sparql",
+        "https://restapi.amap.com/v3/place/detail?id=B001C7UM1C"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "未找到可访问的官网或官方公告页。开放时间 06:00-22:00 多源一致，但与「夏季 6:00-22:00、冬季 7:00-21:00」冲突，非官方原文，不采信。indoor 为结构性判断，非官网数据。 2026-12-09 再查：多源称 06:00-22:00、免费，但未找到成都市林业和园林局或公园管理方一手原文，仍标未获取。标签为描述性判断。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（浣花溪公园，POI B001C7UM1C）。"
+    },
+    {
+      "id": "chunxi_road",
+      "name": "春熙路",
+      "aliases": [
+        "春熙路步行街"
+      ],
+      "lat": 30.6587,
+      "lng": 104.0786,
+      "coord_source": "Wikidata Q5116461 P625，WGS84（30°39′31.32″N 104°4′42.96″E）",
+      "opening_hours": "周一至周日 00:00-24:00",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "购物",
+        "城市地标",
+        "美食"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://wikidata.org/entity/Q5116461",
+        "https://restapi.amap.com/v3/place/detail?id=B001C8RQLM"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。接入高德 MCP（P3）后补齐坐标与营业时间。 2026-12-09 补：坐标取自 Wikidata Q5116461（维基，WGS84）；商圈与老字号小吃描述取自维基百科。营业时间未取得官方原文，仍标未获取。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（春熙路步行街，POI B001C8RQLM）。"
+    },
+    {
+      "id": "chengdu_ifs",
+      "name": "成都 IFS 国际金融中心",
+      "aliases": [
+        "IFS"
+      ],
+      "lat": 30.657782,
+      "lng": 104.078942,
+      "coord_source": "Wikidata Q12255787 P625，WGS84（30°39′28.015″N 104°4′44.191″E）",
+      "opening_hours": "周一至周日 10:00-22:00",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "购物",
+        "地标建筑",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://en.wikivoyage.org/wiki/d:Q12255787",
+        "https://restapi.amap.com/v3/place/detail?id=B0L2RCN7OZ"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。接入高德 MCP（P3）后补齐坐标与营业时间。 2026-12-09 补：坐标取自 Wikidata Q12255787（经维基页面检索获得，WGS84）；维基百科记录楼顶熊猫雕塑「I am Here」为拍照点。商场营业时间未取得官方原文，仍标未获取。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（成都国际金融中心，POI B0L2RCN7OZ）。"
+    },
+    {
+      "id": "taikoo_li",
+      "name": "成都远洋太古里",
+      "aliases": [
+        "太古里"
+      ],
+      "lat": 30.65568,
+      "lng": 104.081623,
+      "coord_source": "维基导游《成都》条目，WGS84",
+      "opening_hours": "周一至周四 10:00-22:00；周五至周日 10:00-22:30",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "购物",
+        "开放式街区",
+        "大慈寺相邻",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://zh.wikivoyage.org/w/index.php?direction=next&oldid=172833&title=%E6%88%90%E9%83%BD&variant=zh-hk",
+        "https://restapi.amap.com/v3/place/detail?id=B0FFF6X49V"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。接入高德 MCP（P3）后补齐坐标与营业时间。 2026-12-09 补：坐标取自维基导游《成都》购物条目（WGS84）。2023-08 由「成都远洋太古里」更名为「成都太古里」。营业时间未取得官方原文，仍标未获取。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（成都太古里，POI B0FFF6X49V）。"
+    },
+    {
+      "id": "dongjiao_memory",
+      "name": "东郊记忆",
+      "aliases": [],
+      "lat": 30.67042,
+      "lng": 104.12604,
+      "coord_source": "维基百科《东郊记忆站》地铁站坐标（WGS84），园区本体坐标待 P3 高德补",
+      "opening_hours": "周一至周日 00:00-24:00，2026年2月15日至2026年2月23日正常营业",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "工业遗址",
+        "音乐艺术",
+        "展览",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://www.wikiwand.com/zh/%E4%B8%9C%E9%83%8A%E8%AE%B0%E5%BF%86%E7%AB%99",
+        "https://restapi.amap.com/v3/place/detail?id=B001C8NUD2"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。园区与园内展馆开放时间口径不同，补齐时需分开记录。 2026-12-09 补：坐标是地铁 8 号线东郊记忆站（维基百科，WGS84），不是园区大门；检索到地图 POI 坐标 30.668742,104.122911（疑似 GCJ-02，未写入 WGS84 字段）。开放时间与门票仅有第三方说法，官网不可达，仍标未获取。 2026-12-09 高德补缺：开放时间取自高德 POI 详情（东郊记忆，POI B001C8NUD2）。"
+    },
+    {
+      "id": "jiuyanqiao",
+      "name": "九眼桥",
+      "aliases": [
+        "合江亭"
+      ],
+      "lat": 30.6425,
+      "lng": 104.0865,
+      "coord_source": "维基百科《九眼桥》P625，WGS84（30°38′33″N 104°05′11″E）",
+      "opening_hours": "未获取",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "锦江夜景",
+        "酒吧街",
+        "古桥",
+        "摄影"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [
+        "https://zh.wikipedia.org/wiki/%E4%B9%9D%E7%9C%BC%E6%A9%8B"
+      ],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。接入高德 MCP（P3）后补齐坐标。 2026-12-09 补：桥体坐标取自维基百科《九眼桥》（WGS84）；地铁站坐标 30.641889,104.085611 取自维基百科《九眼桥站》，二者不同，勿混用。桥全天可看，周边商户营业时间未获取。"
+    },
+    {
+      "id": "yulin_west_road",
+      "name": "玉林西路",
+      "aliases": [
+        "玉林路"
+      ],
+      "lat": null,
+      "lng": null,
+      "coord_source": "未获取",
+      "opening_hours": "未获取",
+      "ticket_price": "未获取",
+      "reservation_required": null,
+      "indoor": null,
+      "suggested_duration_hours": "未获取",
+      "suitable_for": [
+        "民谣文化",
+        "小酒馆",
+        "夜生活",
+        "市井街区"
+      ],
+      "status": "open",
+      "closed_note": "",
+      "source_urls": [],
+      "verified_at": "2026-12-09",
+      "notes": "占位记录：核实任务被中止，尚未取得任何来源。接入高德 MCP（P3）后补齐坐标。 2026-12-09 补：检索到腾讯地图「小酒馆(玉林西路店)」坐标 30.629507,104.056434 与另一来源 30.630514,104.051042，坐标系未确认为 WGS84，故未写入坐标字段，待 P3 高德核实。标签来自检索到的街区描述。"
+    }
+  ]
+}

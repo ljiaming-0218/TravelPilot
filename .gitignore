@@ -1,0 +1,26 @@
+# 环境变量与密钥
+.env
+.env.local
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# 本地私有语料（马蜂窝/小红书等平台内容，绝不进公开仓库）
+backend/data/private/
+backend/data/corpus/
+
+# 虚拟环境
+.venv/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# 临时产物
+*.log
+.DS_Store

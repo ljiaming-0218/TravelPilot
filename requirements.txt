@@ -1,0 +1,27 @@
+# P0 · 数据地基与骨架
+# 只记录当前阶段真实使用的直接依赖，后续阶段再追加。
+pydantic>=2.7,<3.0
+pytest>=8,<10
+
+# P2 · 最小链路
+# langgraph：编排 super_agent → 预检 → poi → 分区 → 排线 → 预算 → 校验，节点进度经 SSE 推送
+# fastapi + uvicorn：SSE 接口与极简 HTML 页（Streamlit 的重跑模型不支持节点级自定义 SSE 事件）
+# openai：OpenAI 兼容客户端，指向魔搭 ModelScope 的 DeepSeek 推理端点（见 .env）
+langgraph>=1,<2
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+openai>=3,<4
+
+# P3 · 真实数据源（transport / hotel / 缓存）
+# httpx：飞常准 Aviation MCP 与 Tavily 搜索的 HTTP 客户端
+httpx>=0.27,<1
+
+# P4 · RAG 检索链路
+# sentence-transformers：bge-small-zh-v1.5 本地嵌入（512 维；模型从 hf-mirror 下载后离线加载）
+# pymilvus：独立 Milvus 实例客户端（travelpilot-infra/compose.milvus.yaml，端口 19531）
+# rank-bm25：Python BM25 稀疏召回，与向量召回做 RRF 融合
+# numpy：向量相似度与矩阵运算
+sentence-transformers>=3,<6
+pymilvus>=2.5,<3
+rank-bm25>=0.2,<1
+numpy>=1.26,<3

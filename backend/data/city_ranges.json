@@ -1,0 +1,24 @@
+{
+  "version": "v1",
+  "note": "经验区间，不是真实报价。budget_service 占位规则第 ② 档（城市经验区间中位数）取这里的中位数；第 ③ 档（总预算固定比例兜底）只在某个城市没有区间表时生效。",
+  "unit_note": "lodging 为元/晚，dining 为元/人/天。",
+  "cities": {
+    "chengdu": {
+      "display_name": "成都",
+      "lodging": {
+        "scope": "市中心连锁酒店",
+        "min": 200,
+        "max": 350,
+        "median": 275
+      },
+      "dining": {
+        "scope": "普通正餐 + 小吃，不含高档餐厅",
+        "min": 100,
+        "max": 200,
+        "median": 150
+      },
+      "source": "经验区间，未核实",
+      "verified_at": "2026-12-09"
+    }
+  }
+}

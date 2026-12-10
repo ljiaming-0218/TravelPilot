@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "captured_at": "2026-12-10T10:01:00+08:00",
+  "quoted_for_date": "2026-12-14",
+  "source": "携程火车票页面 https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/ （页面标注：重庆-成都 单程 2026-12-14，共 154 车次）",
+  "note": "第三方 OTA 页面显示的票价，不是 12306 官方现价；高铁票价按日期浮动，换日期需重新查询。进预算表时一律标未核实（source=snapshot）。",
+  "routes": {
+    "重庆-成都": [
+      {
+        "mode": "train",
+        "code": "D49",
+        "dep_station": "重庆北",
+        "arr_station": "成都东",
+        "depart_time": "05:25",
+        "arrive_time": "07:55",
+        "duration_minutes": 150,
+        "seat_class": "二等座",
+        "price": 85.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "G8690",
+        "dep_station": "重庆北",
+        "arr_station": "成都东",
+        "depart_time": "05:53",
+        "arrive_time": "07:16",
+        "duration_minutes": 83,
+        "seat_class": "二等座",
+        "price": 140.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "D945",
+        "dep_station": "重庆西",
+        "arr_station": "成都东",
+        "depart_time": "06:04",
+        "arrive_time": "08:02",
+        "duration_minutes": 118,
+        "seat_class": "二等座",
+        "price": 97.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "G8650",
+        "dep_station": "重庆西",
+        "arr_station": "成都东",
+        "depart_time": "06:32",
+        "arrive_time": "07:48",
+        "duration_minutes": 76,
+        "seat_class": "二等座",
+        "price": 133.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "G3782",
+        "dep_station": "重庆西",
+        "arr_station": "成都东",
+        "depart_time": "06:41",
+        "arrive_time": "07:56",
+        "duration_minutes": 75,
+        "seat_class": "二等座",
+        "price": 153.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "G8792",
+        "dep_station": "重庆西",
+        "arr_station": "成都东",
+        "depart_time": "06:47",
+        "arrive_time": "08:24",
+        "duration_minutes": 97,
+        "seat_class": "二等座",
+        "price": 125.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      },
+      {
+        "mode": "train",
+        "code": "G8642",
+        "dep_station": "重庆北",
+        "arr_station": "成都东",
+        "depart_time": "07:12",
+        "arrive_time": "09:18",
+        "duration_minutes": 126,
+        "seat_class": "二等座",
+        "price": 149.0,
+        "queried_at": "2026-12-10T10:01:00+08:00",
+        "source_url": "https://trains.ctrip.com/TrainBooking/chongqing-chengdu-d5/gaotie/",
+        "quoted_for_date": "2026-12-14"
+      }
+    ]
+  }
+}

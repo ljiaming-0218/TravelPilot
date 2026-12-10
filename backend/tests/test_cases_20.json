@@ -1,0 +1,27 @@
+{
+  "version": "v1",
+  "city": "成都",
+  "note": "P4 固定 RAG 检索评估集：20 题，每题标注相关景点 id。每次改检索链路跑回归。",
+  "cases": [
+    {"id": "q01", "query": "看大熊猫去哪里", "relevant_ids": ["panda_base"]},
+    {"id": "q02", "query": "熊猫基地几点开门", "relevant_ids": ["panda_base"]},
+    {"id": "q03", "query": "杜甫草堂门票多少钱", "relevant_ids": ["dufu_thatched_cottage"]},
+    {"id": "q04", "query": "武侯祠开放时间", "relevant_ids": ["wuhou_shrine"]},
+    {"id": "q05", "query": "金沙遗址博物馆适合亲子吗", "relevant_ids": ["jinsha_site_museum"]},
+    {"id": "q06", "query": "成都博物馆需要预约吗", "relevant_ids": ["chengdu_museum"]},
+    {"id": "q07", "query": "四川博物院有什么展", "relevant_ids": ["sichuan_museum"]},
+    {"id": "q08", "query": "都江堰景区游玩要多久", "relevant_ids": ["dujiangyan"]},
+    {"id": "q09", "query": "锦里古街晚上热闹吗", "relevant_ids": ["jinli_street"]},
+    {"id": "q10", "query": "宽窄巷子附近有什么好逛的", "relevant_ids": ["kuanzhai_alley"]},
+    {"id": "q11", "query": "人民公园喝茶", "relevant_ids": ["peoples_park"]},
+    {"id": "q12", "query": "青羊宫门票", "relevant_ids": ["qingyang_palace"]},
+    {"id": "q13", "query": "文殊院开放时间", "relevant_ids": ["wenshu_monastery"]},
+    {"id": "q14", "query": "望江楼公园竹子", "relevant_ids": ["wangjianglou_park"]},
+    {"id": "q15", "query": "浣花溪公园散步", "relevant_ids": ["huanhuaxi_park"]},
+    {"id": "q16", "query": "春熙路逛街购物", "relevant_ids": ["chunxi_road"]},
+    {"id": "q17", "query": "成都 IFS 爬墙熊猫", "relevant_ids": ["chengdu_ifs"]},
+    {"id": "q18", "query": "太古里拍照打卡", "relevant_ids": ["taikoo_li"]},
+    {"id": "q19", "query": "东郊记忆工业风", "relevant_ids": ["dongjiao_memory"]},
+    {"id": "q20", "query": "九眼桥夜景酒吧", "relevant_ids": ["jiuyanqiao"]}
+  ]
+}

@@ -1,0 +1,346 @@
+{
+  "cases": 20,
+  "before": {
+    "recall_at_k": 1.0,
+    "mrr": 1.0
+  },
+  "after": {
+    "recall_at_k": 1.0,
+    "mrr": 1.0
+  },
+  "diff": {
+    "recall_delta": 0.0,
+    "mrr_delta": 0.0,
+    "improved": true,
+    "before": {
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    },
+    "after": {
+      "recall_at_k": 1.0,
+      "mrr": 1.0
+    }
+  },
+  "per_case": [
+    {
+      "id": "q01",
+      "query": "看大熊猫去哪里",
+      "retrieved": [
+        "panda_base",
+        "chengdu_ifs",
+        "sichuan_museum",
+        "dufu_thatched_cottage",
+        "chengdu_museum"
+      ],
+      "relevant_ids": [
+        "panda_base"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q02",
+      "query": "熊猫基地几点开门",
+      "retrieved": [
+        "panda_base",
+        "chengdu_ifs",
+        "dufu_thatched_cottage",
+        "sichuan_museum",
+        "chengdu_museum"
+      ],
+      "relevant_ids": [
+        "panda_base"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q03",
+      "query": "杜甫草堂门票多少钱",
+      "retrieved": [
+        "dufu_thatched_cottage",
+        "wenshu_monastery",
+        "wuhou_shrine",
+        "dujiangyan",
+        "peoples_park"
+      ],
+      "relevant_ids": [
+        "dufu_thatched_cottage"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q04",
+      "query": "武侯祠开放时间",
+      "retrieved": [
+        "wuhou_shrine",
+        "jinli_street",
+        "jinsha_site_museum",
+        "sichuan_museum",
+        "peoples_park"
+      ],
+      "relevant_ids": [
+        "wuhou_shrine"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q05",
+      "query": "金沙遗址博物馆适合亲子吗",
+      "retrieved": [
+        "jinsha_site_museum",
+        "chengdu_museum",
+        "wuhou_shrine",
+        "sichuan_museum",
+        "dufu_thatched_cottage"
+      ],
+      "relevant_ids": [
+        "jinsha_site_museum"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q06",
+      "query": "成都博物馆需要预约吗",
+      "retrieved": [
+        "chengdu_museum",
+        "jinsha_site_museum",
+        "sichuan_museum",
+        "dufu_thatched_cottage",
+        "wuhou_shrine"
+      ],
+      "relevant_ids": [
+        "chengdu_museum"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q07",
+      "query": "四川博物院有什么展",
+      "retrieved": [
+        "sichuan_museum",
+        "chengdu_museum",
+        "peoples_park",
+        "wuhou_shrine",
+        "jinsha_site_museum"
+      ],
+      "relevant_ids": [
+        "sichuan_museum"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q08",
+      "query": "都江堰景区游玩要多久",
+      "retrieved": [
+        "dujiangyan",
+        "wangjianglou_park",
+        "wuhou_shrine",
+        "jinli_street",
+        "sichuan_museum"
+      ],
+      "relevant_ids": [
+        "dujiangyan"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q09",
+      "query": "锦里古街晚上热闹吗",
+      "retrieved": [
+        "jinli_street",
+        "dufu_thatched_cottage",
+        "kuanzhai_alley",
+        "dujiangyan",
+        "chengdu_museum"
+      ],
+      "relevant_ids": [
+        "jinli_street"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q10",
+      "query": "宽窄巷子附近有什么好逛的",
+      "retrieved": [
+        "kuanzhai_alley",
+        "wuhou_shrine",
+        "chengdu_museum",
+        "jinli_street",
+        "dufu_thatched_cottage"
+      ],
+      "relevant_ids": [
+        "kuanzhai_alley"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q11",
+      "query": "人民公园喝茶",
+      "retrieved": [
+        "peoples_park",
+        "huanhuaxi_park",
+        "wuhou_shrine",
+        "dufu_thatched_cottage",
+        "wangjianglou_park"
+      ],
+      "relevant_ids": [
+        "peoples_park"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q12",
+      "query": "青羊宫门票",
+      "retrieved": [
+        "qingyang_palace",
+        "wenshu_monastery",
+        "peoples_park",
+        "dujiangyan",
+        "dufu_thatched_cottage"
+      ],
+      "relevant_ids": [
+        "qingyang_palace"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q13",
+      "query": "文殊院开放时间",
+      "retrieved": [
+        "wenshu_monastery",
+        "jinsha_site_museum",
+        "sichuan_museum",
+        "peoples_park",
+        "qingyang_palace"
+      ],
+      "relevant_ids": [
+        "wenshu_monastery"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q14",
+      "query": "望江楼公园竹子",
+      "retrieved": [
+        "wangjianglou_park",
+        "peoples_park",
+        "huanhuaxi_park",
+        "wuhou_shrine",
+        "panda_base"
+      ],
+      "relevant_ids": [
+        "wangjianglou_park"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q15",
+      "query": "浣花溪公园散步",
+      "retrieved": [
+        "huanhuaxi_park",
+        "peoples_park",
+        "wangjianglou_park",
+        "panda_base",
+        "dufu_thatched_cottage"
+      ],
+      "relevant_ids": [
+        "huanhuaxi_park"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q16",
+      "query": "春熙路逛街购物",
+      "retrieved": [
+        "chunxi_road",
+        "panda_base",
+        "dujiangyan",
+        "wuhou_shrine",
+        "sichuan_museum"
+      ],
+      "relevant_ids": [
+        "chunxi_road"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q17",
+      "query": "成都 IFS 爬墙熊猫",
+      "retrieved": [
+        "chengdu_ifs",
+        "panda_base",
+        "dufu_thatched_cottage",
+        "chengdu_museum",
+        "peoples_park"
+      ],
+      "relevant_ids": [
+        "chengdu_ifs"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q18",
+      "query": "太古里拍照打卡",
+      "retrieved": [
+        "taikoo_li",
+        "dufu_thatched_cottage",
+        "wuhou_shrine",
+        "sichuan_museum",
+        "jinli_street"
+      ],
+      "relevant_ids": [
+        "taikoo_li"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q19",
+      "query": "东郊记忆工业风",
+      "retrieved": [
+        "dongjiao_memory",
+        "dufu_thatched_cottage",
+        "jinli_street",
+        "kuanzhai_alley",
+        "chunxi_road"
+      ],
+      "relevant_ids": [
+        "dongjiao_memory"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q20",
+      "query": "九眼桥夜景酒吧",
+      "retrieved": [
+        "jiuyanqiao",
+        "dufu_thatched_cottage",
+        "wuhou_shrine",
+        "jinli_street",
+        "dujiangyan"
+      ],
+      "relevant_ids": [
+        "jiuyanqiao"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    }
+  ]
+}

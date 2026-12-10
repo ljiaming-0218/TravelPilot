@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TravelPilot 行程管家</title>
+<style>
+  :root { --bg:#f7f7f8; --card:#fff; --line:#e3e3e8; --text:#1c1c1f; --muted:#6b6b76; --accent:#2f6fed; --warn:#b26a00; --err:#c0392b; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; }
+  main { max-width: 920px; margin: 0 auto; padding: 28px 20px 60px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; font-size: 13px; }
+  label { display:block; font-weight:600; margin-bottom:6px; }
+  textarea { width:100%; min-height:76px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; resize:vertical; }
+  button { margin-top:10px; padding:9px 20px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-top:18px; }
+  h2 { font-size:15px; margin:0 0 10px; }
+  ol.steps { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:8px; }
+  ol.steps li { padding:4px 12px; border:1px solid var(--line); border-radius:999px; font-size:13px; color:var(--muted); }
+  ol.steps li.done { border-color:var(--accent); color:var(--accent); font-weight:600; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; }
+  td.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .day { margin-bottom:14px; }
+  .day h3, section h3 { font-size:14px; margin:10px 0 6px; }
+  ul.notes { margin:0; padding-left:18px; color:var(--muted); font-size:13px; }
+  .err { color:var(--err); }
+  .warn { color:var(--warn); }
+  .empty { color:var(--muted); font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>TravelPilot 行程管家</h1>
+  <p class="sub">一句话需求 → 结构化行程单 + 闭合预算表 + 规则校验。价格与时间只来自工具结果。</p>
+
+  <label for="need">行程需求</label>
+  <textarea id="need">重庆 → 成都 3 天 2 晚，预算 3000，2 人，喜欢美食</textarea>
+  <button id="go">生成行程</button>
+
+  <section>
+    <h2>节点进度</h2>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <section id="askBox" hidden>
+    <h2>还需要补充</h2>
+    <ul class="notes" id="ask"></ul>
+  </section>
+
+  <section id="blockBox" hidden>
+    <h2>预算不可行，未排行程</h2>
+    <div id="block"></div>
+  </section>
+
+  <section id="planBox" hidden>
+    <h2>行程时间线</h2>
+    <div id="plan"></div>
+  </section>
+
+  <section id="narrativeBox" hidden>
+    <h2>行程说明（AI 撰写，以行程单数据为准）</h2>
+    <p id="narrative"></p>
+  </section>
+
+  <section id="budgetBox" hidden>
+    <h2>预算表</h2>
+    <table id="budget"></table>
+    <ul class="notes" id="budgetNotes"></ul>
+  </section>
+
+  <section id="checkBox" hidden>
+    <h2>校验结果</h2>
+    <div id="check"></div>
+  </section>
+
+  <section id="bookBox" hidden>
+    <h2>预订入口（人工确认后自行下单）</h2>
+    <ul class="notes" id="book"></ul>
+    <h3>酒店线索（仅线索，不含价格）</h3>
+    <ul class="notes" id="leads"></ul>
+  </section>
+
+  <section id="noteBox" hidden>
+    <h2>说明与未排入原因</h2>
+    <ul class="notes" id="notes"></ul>
+  </section>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let labels = {};
+
+$('go').onclick = async () => {
+  const text = $('need').value.trim();
+  if (!text) return;
+  $('go').disabled = true;
+  for (const id of ['askBox','blockBox','planBox','narrativeBox','budgetBox','checkBox','bookBox','noteBox']) $(id).hidden = true;
+  $('steps').innerHTML = '';
+  $('plan').innerHTML = '';
+  $('budget').innerHTML = '';
+  $('check').innerHTML = '';
+  $('notes').innerHTML = '';
+  $('ask').innerHTML = '';
+  $('block').innerHTML = '';
+  $('budgetNotes').innerHTML = '';
+  $('book').innerHTML = '';
+  $('leads').innerHTML = '';
+
+  const res = await fetch('/api/trip/stream', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const blocks = buffer.split('\n\n');
+    buffer = blocks.pop();
+    for (const block of blocks) handle(block);
+  }
+  $('go').disabled = false;
+};
+
+function handle(block) {  const eventLine = block.split('\n').find((l) => l.startsWith('event: '));
+  const dataLine = block.split('\n').find((l) => l.startsWith('data: '));
+  if (!eventLine || !dataLine) return;
+  const event = eventLine.slice(7).trim();
+  const data = JSON.parse(dataLine.slice(6));
+
+  if (event === 'start') {
+    labels = data.labels;
+    $('steps').innerHTML = data.nodes
+      .map((n) => `<li id="node-${n}">${data.labels[n] || n}</li>`)
+      .join('');
+  } else if (event === 'node') {
+    const li = $('node-' + data.node);
+    if (li) li.classList.add('done');
+  } else if (event === 'done') {
+    render(data);
+  }
+}
+
+function render(d) {
+  if (d.status === 'need_input') {
+    $('askBox').hidden = false;
+    const items = d.questions.length ? d.questions : [d.message];
+    $('ask').innerHTML = items.map((q) => `<li>${q}</li>`).join('');
+  }
+
+  if (d.feasibility && d.feasibility.feasible === false) {
+    $('blockBox').hidden = false;
+    const alts = d.alternatives || [];
+    const altRows = alts.length
+      ? `<table><tr><th>替代方案</th><th class="num">能省（元）</th><th class="num">调整后合计（元）</th></tr>` +
+        alts.map((a) => `<tr><td>${a.name}</td><td class="num">${a.saving.toFixed(2)}</td><td class="num">${a.new_total.toFixed(2)}</td></tr>`).join('') +
+        `</table>`
+      : '<p class="empty">该城市没有经验区间表，无法给出降档方案</p>';
+    const days = d.affordable_days
+      ? `<p>按已知分项（未获取项按 0 计，偏乐观），当前预算最多撑 <strong>${d.affordable_days}</strong> 天。</p>`
+      : '<p>即使压缩到 1 天，已知分项仍超出预算。</p>';
+    $('block').innerHTML =
+      `<p class="err">${d.feasibility.message}</p>` +
+      days +
+      `<h3>降档能省多少</h3>` + altRows;
+  }
+
+  if (d.itinerary) {
+    $('planBox').hidden = false;
+    $('plan').innerHTML = d.itinerary.days.map((day) => {
+      const stops = day.stops.length
+        ? `<table><tr><th>时间</th><th>景点</th></tr>${day.stops
+            .map((s) => `<tr><td>${s.start.slice(0,5)}–${s.end.slice(0,5)}</td><td>${s.name}</td></tr>`)
+            .join('')}</table>`
+        : '<p class="empty">当天没有可排入的景点</p>';
+      return `<div class="day"><h3>第 ${day.day_index} 天${day.date ? ' · ' + day.date : ''}</h3>${stops}</div>`;
+    }).join('');
+
+    $('budgetBox').hidden = false;
+    const b = d.itinerary.budget;
+    $('budget').innerHTML =
+      `<tr><th>分项</th><th>来源</th><th class="num">金额（元）</th></tr>` +
+      b.items.map((i) => `<tr><td>${i.label}</td><td>${i.source}</td><td class="num">${i.amount.toFixed(2)}</td></tr>`).join('') +
+      `<tr><th>合计</th><th>上限 ${b.cap.toFixed(2)}</th><th class="num">${b.total.toFixed(2)}</th></tr>`;
+    const itemNotes = [...new Set(b.items.filter((i) => i.note).map((i) => i.note))];
+    $('budgetNotes').innerHTML = itemNotes.map((n) => `<li>${n}</li>`).join('');
+    $('budgetNotes').hidden = !itemNotes.length;
+  }
+
+  if (d.narrative) {
+    $('narrativeBox').hidden = false;
+    $('narrative').textContent = d.narrative;
+  }
+
+  if (d.report) {
+    $('checkBox').hidden = false;
+    const errs = d.report.errors.map((e) => `<li class="err">错误：${e.message}</li>`).join('');
+    const warns = d.report.warnings.map((w) => `<li class="warn">告警：${w.message}</li>`).join('');
+    $('check').innerHTML =
+      `<p>${d.report.passed ? '通过' : '未通过'}</p>` +
+      (errs || warns ? `<ul class="notes">${errs}${warns}</ul>` : '<p class="empty">没有错误或告警</p>');
+  }
+
+  const links = d.booking_links || [];
+  const leads = d.hotel_leads || [];
+  if (links.length || leads.length) {
+    $('bookBox').hidden = false;
+    $('book').innerHTML = links
+      .map((l) => `<li><a href="${l.url}" target="_blank" rel="noopener noreferrer">${l.label}</a></li>`)
+      .join('');
+    $('leads').innerHTML = leads.length
+      ? leads.map((h) => `<li><a href="${h.source_url}" target="_blank" rel="noopener noreferrer">${h.name}</a></li>`).join('')
+      : '<li class="empty">未搜到酒店线索；预算表按城市经验区间中位数计，不是报价</li>';
+  }
+
+  const notes = [...(d.assumptions || []), ...(d.notes || [])];
+  if (notes.length) {
+    $('noteBox').hidden = false;
+    $('notes').innerHTML = notes.map((n) => `<li>${n}</li>`).join('');
+  }
+}
+const q = new URLSearchParams(location.search);
+if (q.has('q')) $('need').value = q.get('q');
+if (q.has('auto')) $('go').click();
+</script>
+</body>
+</html>
