@@ -6,7 +6,13 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 Category = Literal["transport", "lodging", "ticket", "dining", "other"]
 PlaceholderSource = Literal[
-    "actual", "user_cap", "city_median", "ratio_fallback", "snapshot", "unpriced"
+    "actual",
+    "user_cap",
+    "city_median",
+    "ratio_fallback",
+    "snapshot",
+    "ticket_placeholder",
+    "unpriced",
 ]
 CATEGORIES: tuple[Category, ...] = ("transport", "lodging", "ticket", "dining", "other")
 

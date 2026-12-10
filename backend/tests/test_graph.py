@@ -353,49 +353,61 @@ MUSEUM_TICKET = (
 def _ticket_item(pois: list[Poi]):
     result = run_trip(FULL_TEXT, TripDeps(poi_source=lambda city: pois, matrix_source=fake_matrix))
     assert result.itinerary is not None
-    item = next(i for i in result.itinerary.budget.items if i.category == "ticket")
+    items = [i for i in result.itinerary.budget.items if i.category == "ticket"]
     stops = [s for day in result.itinerary.days for s in day.stops if s.poi_id]
-    return item, stops
+    return items, stops
+
+
+def _verified_ticket(items):
+    return next(i for i in items if i.source == "actual")
+
+
+def _placeholder_ticket(items):
+    return next(i for i in items if i.source == "ticket_placeholder")
 
 
 def test_ticket_amount_uses_adult_price_not_concatenated_digits() -> None:
     """回归：多档票价原文不能把所有数字拼成一个数（旧实现算出 804061861.365 元）。"""
     pois = [poi(p.id, p.name, p.lat, p.lng, ticket_price=DUJIANGYAN_TICKET) for p in SAMPLE_POIS]
-    item, stops = _ticket_item(pois)
+    items, stops = _ticket_item(pois)
     assert stops
-    assert item.amount == pytest.approx(80.0 * len(stops))
+    # 门票按人卖：2 人出行要算 2 份
+    assert _verified_ticket(items).amount == pytest.approx(80.0 * len(stops) * 2)
 
 
 def test_ticket_amount_takes_adult_price_when_text_also_mentions_free_groups() -> None:
     """原文里的「免费」只针对老人儿童时，不能把整个景点当免费跳过。"""
     pois = [poi(p.id, p.name, p.lat, p.lng, ticket_price=PANDA_TICKET) for p in SAMPLE_POIS]
-    item, stops = _ticket_item(pois)
+    items, stops = _ticket_item(pois)
     assert stops
-    assert item.amount == pytest.approx(55.0 * len(stops))
+    assert _verified_ticket(items).amount == pytest.approx(55.0 * len(stops) * 2)
 
 
-def test_ambiguous_ticket_text_is_not_counted_and_not_marked_verified() -> None:
-    """整体免费但另有收费项目时既不取 0 也不取票价，标未核实。"""
+def test_ambiguous_ticket_text_is_counted_as_placeholder_not_verified() -> None:
+    """整体免费但另有收费项目时既不取 0 也不取票价，按占位价计入并标未核实。"""
     pois = [poi(p.id, p.name, p.lat, p.lng, ticket_price=MUSEUM_TICKET) for p in SAMPLE_POIS]
-    item, stops = _ticket_item(pois)
+    items, stops = _ticket_item(pois)
     assert stops
-    assert item.amount == 0.0
-    assert item.verified is False
-    assert "无法唯一确定" in item.note
+    assert not [i for i in items if i.source == "actual"]
+    placeholder = _placeholder_ticket(items)
+    assert placeholder.amount > 0, "红线：不存在不计入合计的项"
+    assert placeholder.verified is False
+    assert "无法唯一确定" in placeholder.note
 
 
 def test_ticket_note_separates_free_unpriced_and_ambiguous() -> None:
-    """三类 0 元必须分开说：已核实免费 / 未获取 / 原文无法唯一确定。"""
+    """三类必须分开说：已核实免费 / 未获取 / 原文无法唯一确定。"""
     pois = [
         poi("a", "甲景点", 30.65, 104.07, ticket_price="免费"),
         poi("b", "乙景点", 30.66, 104.08, ticket_price=UNVERIFIED),
         poi("c", "丙景点", 30.67, 104.09, ticket_price=MUSEUM_TICKET),
     ]
-    item, stops = _ticket_item(pois)
+    items, stops = _ticket_item(pois)
     assert len(stops) == 3
-    assert "已核实免费" in item.note
-    assert "未获取" in item.note
-    assert "无法唯一确定" in item.note
+    notes = "".join(i.note for i in items)
+    assert "已核实免费" in notes
+    assert "未获取" in notes
+    assert "无法唯一确定" in notes
 
 
 # --- LLM 接入 ---------------------------------------------------------------

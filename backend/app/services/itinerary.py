@@ -8,17 +8,18 @@ from __future__ import annotations
 
 from urllib.parse import quote
 
-from app.models.budget import CATEGORIES
 from app.models.itinerary import Itinerary, Stop
 from app.models.poi import Poi
 from app.tools.coords import wgs84_to_gcj02
 
-CATEGORY_LABELS = {
-    "transport": "交通",
-    "lodging": "住宿",
-    "ticket": "门票",
-    "dining": "餐饮",
-    "other": "其他",
+SOURCE_LABELS = {
+    "actual": "工具/景点库结果",
+    "user_cap": "用户给定上限",
+    "city_median": "城市经验区间中位数",
+    "ratio_fallback": "总预算比例兜底",
+    "snapshot": "离线快照价",
+    "ticket_placeholder": "占位价",
+    "unpriced": "未获取（按 0 计）",
 }
 
 
@@ -138,17 +139,13 @@ def export_markdown(
         b = itinerary.budget
         lines.append("## 预算")
         lines.append("")
-        lines.append("| 分项 | 金额 | 说明 |")
-        lines.append("| --- | ---: | --- |")
-        for category in CATEGORIES:
-            items = [i for i in b.items if i.category == category]
-            if not items:
-                continue
-            amount = sum(i.amount for i in items)
-            unverified = [i for i in items if not i.verified]
-            note = "含未核实占位" if unverified else ""
-            lines.append(f"| {CATEGORY_LABELS[category]} | ¥{amount:.0f} | {note} |")
-        lines.append(f"| **合计** | **¥{b.total:.0f}** | 上限 ¥{b.cap:.0f} |")
+        lines.append("| 分项 | 来源 | 金额 | 核实 |")
+        lines.append("| --- | --- | ---: | --- |")
+        for item in b.items:
+            verified = "已核实" if item.verified else "未核实"
+            source = SOURCE_LABELS.get(item.source, item.source)
+            lines.append(f"| {item.label} | {source} | ¥{item.amount:.0f} | {verified} |")
+        lines.append(f"| **合计** | | **¥{b.total:.0f}** | 上限 ¥{b.cap:.0f} |")
         if b.unverified_total:
             lines.append("")
             lines.append(f"> 其中 ¥{b.unverified_total:.0f} 为未核实占位价，以预订页为准。")

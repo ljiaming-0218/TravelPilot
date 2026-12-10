@@ -15,7 +15,7 @@ from app.models.budget import BudgetItem, BudgetSummary
 from app.models.itinerary import DayPlan, Itinerary, Stop
 from app.models.poi import Poi
 from app.models.requirement import TripRequirement
-from app.services import budget_service, ticket_budget
+from app.services import budget_rebuild, budget_service
 from app.services.duration_assumptions import load_assumptions, planning_duration
 from app.services.narrative import write_narrative
 from app.services.route_optimizer import cluster_pois, load_far_suburb_ids, plan_day
@@ -195,21 +195,25 @@ def budget_precheck(state: GraphState) -> GraphState:
     }
 
 
-def fetch_transport(state: GraphState) -> GraphState:
-    """跨城交通只查不改：拿不到就保持 unpriced，绝不编价格。"""
-    requirement = state["requirement"]
-    deps = state["deps"]
-    notes = list(state.get("notes", []))
+def plan_transport_for(
+    requirement: TripRequirement, deps: TripDeps | None = None
+) -> transport_agent.TransportPlan:
+    """跨城交通的唯一入口：主链路、增量修改、导出三处共用，避免各自拼装后漂移。
 
+    工具不可达不能拖垮整条链路：按未获取处理并写明原因，不编价格。
+    """
+    deps = deps or TripDeps()
     try:
         options = deps.transport_source(
             requirement.origin_city, requirement.destination_city, requirement.start_date
         )
-    except Exception as exc:  # 工具不可达不能拖垮整条链路
-        options = []
-        notes.append(f"跨城交通查询失败（{type(exc).__name__}），按未获取处理，不编造价格")
-
-    plan = transport_agent.plan_transport(
+    except Exception as exc:
+        plan = transport_agent.TransportPlan()
+        plan.notes.append(
+            f"跨城交通查询失败（{type(exc).__name__}），按未获取处理，不编造价格"
+        )
+        return plan
+    return transport_agent.plan_transport(
         origin=requirement.origin_city,
         destination=requirement.destination_city,
         depart_date=requirement.start_date,
@@ -218,13 +222,16 @@ def fetch_transport(state: GraphState) -> GraphState:
         preference=requirement.transport_pref,
         now=deps.now() if deps.now else None,
     )
-    notes.extend(plan.notes)
 
+
+def fetch_transport(state: GraphState) -> GraphState:
+    """跨城交通只查不改：拿不到就保持 unpriced，绝不编价格。"""
+    plan = plan_transport_for(state["requirement"], state["deps"])
     return {
         "transport": plan,
         "extra_items": [plan.item] if plan.item else [],
         "booking_links": list(plan.links),
-        "notes": notes,
+        "notes": list(state.get("notes", [])) + list(plan.notes),
         "progress": _append(state, "fetch_transport"),
     }
 
@@ -388,17 +395,15 @@ def plan(state: GraphState) -> GraphState:
     }
 
 
-def _ticket_items(state: GraphState, days: list[DayPlan]) -> list[BudgetItem]:
-    return ticket_budget.build_ticket_items(days, state["pois"])
-
-
 def budget_calc(state: GraphState) -> GraphState:
     requirement = state["requirement"]
-    ranges = budget_service.load_city_ranges()
-    days = state["days"]
-    items = _ticket_items(state, days) + list(state.get("extra_items", []))
-    summary = budget_service.estimate_budget(requirement, ranges, items)
-    itinerary = Itinerary(requirement=requirement, days=days, budget=summary)
+    summary = budget_rebuild.rebuild_budget(
+        requirement,
+        state["days"],
+        state["pois"],
+        state.get("extra_items", []),
+    )
+    itinerary = Itinerary(requirement=requirement, days=state["days"], budget=summary)
     return {
         "itinerary": itinerary,
         "progress": _append(state, "budget_calc"),

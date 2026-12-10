@@ -19,7 +19,7 @@ from pydantic import BaseModel
 from app.models.budget import BudgetItem
 from app.models.itinerary import DayPlan, Itinerary, Stop
 from app.models.poi import Poi
-from app.services import budget_service, ticket_budget
+from app.services import budget_rebuild
 
 ChangeKind = Literal["swap_poi", "change_days", "change_budget", "change_destination"]
 
@@ -263,10 +263,8 @@ def apply_change(
 
         # 预算按新行程重算：门票从景点库算，其余分项沿用冻结项。
         requirement = itinerary.requirement
-        ranges = budget_service.load_city_ranges()
-        ticket_items = ticket_budget.build_ticket_items(new_days, pois)
-        summary = budget_service.estimate_budget(
-            requirement, ranges, ticket_items + list(frozen_extra_items or [])
+        summary = budget_rebuild.rebuild_budget(
+            requirement, new_days, pois, frozen_extra_items or []
         )
         notes.append(
             f"仅重排第 {change.day_index} 天；跨城交通与住宿冻结，"

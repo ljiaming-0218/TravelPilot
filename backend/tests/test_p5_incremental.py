@@ -286,7 +286,7 @@ def test_swap_free_to_paid_changes_budget_total() -> None:
     before_ticket = before.itinerary.budget.by_category("ticket")
     after_ticket = after.itinerary.budget.by_category("ticket")
     assert before_ticket == 0.0
-    assert after_ticket == 80.0
+    assert after_ticket == 80.0 * 2  # 门票按 2 人计
     assert after.itinerary.budget.total > before.itinerary.budget.total
 
 
@@ -310,7 +310,7 @@ def test_apply_change_ignores_incoming_budget_amounts() -> None:
                                 old_poi_id="free_poi", new_poi_id="paid_poi"),
         pois, {},
     )
-    assert result.itinerary.budget.by_category("ticket") == 80.0
+    assert result.itinerary.budget.by_category("ticket") == 80.0 * 2  # 门票按 2 人计
 
 
 def test_swap_unknown_old_poi_raises_instead_of_appending() -> None:

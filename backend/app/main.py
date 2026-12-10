@@ -17,18 +17,18 @@ from app.agent.graph import (
     dedupe_notes,
     default_matrix_source,
     default_poi_source,
-    default_transport_source,
+    plan_transport_for,
 )
-from app.agents import transport_agent
 from app.agents.super_agent import CollectionState
 from app.agents.verifier import verify
+from app.models.budget import BudgetItem
 from app.models.itinerary import Itinerary
 from app.models.poi import Poi
-from app.services import budget_service
+from app.models.requirement import TripRequirement
+from app.services import budget_rebuild, itinerary_store
 from app.services import itinerary as itinerary_service
 from app.services import incremental as incremental_service
 from app.services import preferences as pref_service
-from app.services import ticket_budget
 from app.tools.llm import LlmClient
 
 PAGE_PATH = Path(__file__).resolve().parent / "static" / "index.html"
@@ -59,7 +59,7 @@ def _sse(event: str, payload: dict) -> str:
     return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
 
 
-def _serialize(result) -> dict:
+def _serialize(result, itinerary_id: str | None = None) -> dict:
     itinerary = result.itinerary
     return {
         "progress": result.progress,
@@ -81,6 +81,7 @@ def _serialize(result) -> dict:
         if result.transport and result.transport.picked
         else None,
         "itinerary": itinerary.model_dump(mode="json") if itinerary else None,
+        "itinerary_id": itinerary_id,
         "narrative": result.narrative,
         "report": {
             "passed": result.report.passed,
@@ -133,7 +134,12 @@ async def trip_stream(text: str) -> AsyncIterator[str]:
         booking_links=final.get("booking_links", []),
         narrative=final.get("narrative"),
     )
-    yield _sse("done", _serialize(result))
+    # 冻结项存档：换景点与导出凭这个 id 取原行程的跨城交通，不重新查价。
+    itinerary_id = None
+    if result.itinerary is not None:
+        transport_items = [result.transport.item] if result.transport and result.transport.item else []
+        itinerary_id = itinerary_store.register(transport_items)
+    yield _sse("done", _serialize(result, itinerary_id))
 
 
 @app.post("/api/trip/stream")
@@ -147,6 +153,7 @@ async def trip_endpoint(request: TripRequest) -> StreamingResponse:
 
 class ExportRequest(BaseModel):
     itinerary: dict
+    itinerary_id: str | None = None
     narrative: str | None = None
     notes: list[str] | None = None
 
@@ -157,30 +164,47 @@ class PreferenceRequest(BaseModel):
     source_text: str
 
 
+def _frozen_transport(
+    itinerary_id: str | None, requirement: TripRequirement
+) -> tuple[list[BudgetItem], list[str]]:
+    """冻结的跨城交通项：优先取后端存档，没有存档才回落到重新查询。
+
+    存档是唯一可信来源——前端传来的金额不可信，而实时票价不缓存，
+    重新查询可能拿到另一个价，那就不叫「冻结」了。
+    """
+    record = itinerary_store.get(itinerary_id)
+    if record is not None:
+        return list(record.items), list(record.notes) + ["跨城交通沿用原行程存档（冻结），未重新查询"]
+
+    plan = plan_transport_for(requirement)
+    items = [plan.item] if plan.item else []
+    return items, plan.notes + [
+        "未找到后端行程存档（服务重启或页面未带 itinerary_id），跨城交通按当前数据源重新查询；"
+        "离线快照下结果不变，接入实时票价后可能与原行程不同"
+    ]
+
+
 @app.post("/api/trip/export")
 async def export_itinerary(request: ExportRequest) -> dict:
     """把前端已生成的行程渲染成 Markdown。景点库从快照重新加载，不信任前端传来的价格。
 
-    请求里的 budget 一律丢弃：导出只渲染时间线与需求，预算表由后端按行程重算，
-    避免把前端传来的金额原样渲染成一份看似闭合的预算表。
+    请求里的 budget 一律丢弃：导出只渲染时间线与需求，预算表由后端按行程重算
+    （与主链路共用 budget_rebuild.rebuild_budget），避免把前端传来的金额原样渲染
+    成一份看似闭合的预算表。
     """
     raw = dict(request.itinerary)
     raw.pop("budget", None)
     itinerary = Itinerary.model_validate(raw)
     pois: list[Poi] = default_poi_source(itinerary.requirement.destination_city)
-    # 预算由后端重算，不采信请求里的任何金额
-    ticket_items = ticket_budget.build_ticket_items(itinerary.days, pois)
-    itinerary = itinerary.model_copy(
-        update={
-            "budget": budget_service.estimate_budget(
-                itinerary.requirement,
-                budget_service.load_city_ranges(),
-                ticket_items,
-            )
-        }
+    frozen_items, transport_notes = _frozen_transport(
+        request.itinerary_id, itinerary.requirement
     )
+    summary = budget_rebuild.rebuild_budget(
+        itinerary.requirement, itinerary.days, pois, frozen_items
+    )
+    itinerary = itinerary.model_copy(update={"budget": summary})
     # 偏好解释写进行程单
-    notes = list(request.notes or [])
+    notes = list(request.notes or []) + transport_notes
     store = pref_service.load()
     for pref in store.preferences:
         explanation = store.explain(pref.key)
@@ -189,7 +213,7 @@ async def export_itinerary(request: ExportRequest) -> dict:
     md = itinerary_service.export_markdown(
         itinerary, pois, narrative=request.narrative, notes=notes
     )
-    return {"markdown": md}
+    return {"markdown": md, "budget": summary.model_dump(mode="json")}
 
 
 @app.post("/api/trip/change")
@@ -209,20 +233,11 @@ async def change_itinerary(request: dict) -> dict:
     pois: list[Poi] = default_poi_source(city)
     matrix = default_matrix_source(pois)
 
-    # 冻结项：跨城交通与住宿来自后端自己的数据源，不从请求里取。
-    transport_plan = transport_agent.plan_transport(
-        origin=itinerary.requirement.origin_city,
-        destination=itinerary.requirement.destination_city,
-        depart_date=itinerary.requirement.start_date,
-        people=itinerary.requirement.people,
-        options=default_transport_source(
-            itinerary.requirement.origin_city,
-            itinerary.requirement.destination_city,
-            itinerary.requirement.start_date,
-        ),
-        preference=itinerary.requirement.transport_pref,
+    # 冻结项：跨城交通取后端行程存档；没有存档才由后端数据源重新派生。
+    # 两种情况都不从请求里取金额。
+    frozen_extra, transport_notes = _frozen_transport(
+        request.get("itinerary_id"), itinerary.requirement
     )
-    frozen_extra = [transport_plan.item] if transport_plan.item else []
 
     try:
         result = incremental_service.apply_change(
@@ -233,6 +248,7 @@ async def change_itinerary(request: dict) -> dict:
 
     scope = result.scope
     report = None
+    new_itinerary_id = None
     if result.itinerary is not None:
         lookup = {p.id: p for p in pois}
         verification = verify(result.itinerary, lookup)
@@ -241,6 +257,8 @@ async def change_itinerary(request: dict) -> dict:
             "errors": [i.model_dump(mode="json") for i in verification.errors],
             "warnings": [i.model_dump(mode="json") for i in verification.warnings],
         }
+        # 换景点不换交通：新行程沿用同一份冻结项，后续再改也还是这份。
+        new_itinerary_id = itinerary_store.register(frozen_extra)
     return {
         "scope": {
             "replan_days": list(scope.replan_days),
@@ -252,8 +270,9 @@ async def change_itinerary(request: dict) -> dict:
         },
         "needs_full_rerun": result.needs_full_rerun,
         "itinerary": result.itinerary.model_dump(mode="json") if result.itinerary else None,
+        "itinerary_id": new_itinerary_id,
         "report": report,
-        "notes": result.notes + (transport_plan.notes if result.itinerary else []),
+        "notes": result.notes + (transport_notes if result.itinerary else []),
     }
 
 

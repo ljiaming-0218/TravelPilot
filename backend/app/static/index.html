@@ -112,6 +112,7 @@ $('export').onclick = async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       itinerary: lastResult.itinerary,
+      itinerary_id: lastResult.itinerary_id || null,
       narrative: d_narrative(),
       notes: [...(lastResult.assumptions || []), ...(lastResult.notes || [])],
     }),
@@ -135,6 +136,7 @@ $('changeGo').onclick = async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       itinerary: lastResult.itinerary,
+      itinerary_id: lastResult.itinerary_id || null,
       change: {
         kind: 'swap_poi',
         day_index: Number($('changeDay').value),
@@ -153,8 +155,13 @@ $('changeGo').onclick = async () => {
     $('changeResult').textContent += '；本次改动需重新生成完整行程。';
     return;
   }
-  lastResult = { ...lastResult, itinerary: data.itinerary };
+  lastResult = {
+    ...lastResult,
+    itinerary: data.itinerary,
+    itinerary_id: data.itinerary_id || lastResult.itinerary_id,
+  };
   renderPlanOnly(data.itinerary);
+  renderBudget(data.itinerary.budget);
   const report = data.report;
   if (report) {
     $('changeResult').textContent +=
@@ -167,6 +174,18 @@ $('changeGo').onclick = async () => {
     $('notes').innerHTML = [...data.notes].map((n) => `<li>${n}</li>`).join('');
   }
 };
+
+function renderBudget(b) {
+  if (!b) return;
+  $('budgetBox').hidden = false;
+  $('budget').innerHTML =
+    `<tr><th>分项</th><th>来源</th><th class="num">金额（元）</th></tr>` +
+    b.items.map((i) => `<tr><td>${i.label}</td><td>${i.source}${i.verified ? '' : '（未核实）'}</td><td class="num">${i.amount.toFixed(2)}</td></tr>`).join('') +
+    `<tr><th>合计</th><th>上限 ${b.cap.toFixed(2)}</th><th class="num">${b.total.toFixed(2)}</th></tr>`;
+  const itemNotes = [...new Set(b.items.filter((i) => i.note).map((i) => i.note))];
+  $('budgetNotes').innerHTML = itemNotes.map((n) => `<li>${n}</li>`).join('');
+  $('budgetNotes').hidden = !itemNotes.length;
+}
 
 function renderPlanOnly(itinerary) {
   $('plan').innerHTML = itinerary.days.map((day) => {
@@ -271,15 +290,7 @@ function render(d) {
       return `<div class="day"><h3>第 ${day.day_index} 天${day.date ? ' · ' + day.date : ''}</h3>${stops}</div>`;
     }).join('');
 
-    $('budgetBox').hidden = false;
-    const b = d.itinerary.budget;
-    $('budget').innerHTML =
-      `<tr><th>分项</th><th>来源</th><th class="num">金额（元）</th></tr>` +
-      b.items.map((i) => `<tr><td>${i.label}</td><td>${i.source}</td><td class="num">${i.amount.toFixed(2)}</td></tr>`).join('') +
-      `<tr><th>合计</th><th>上限 ${b.cap.toFixed(2)}</th><th class="num">${b.total.toFixed(2)}</th></tr>`;
-    const itemNotes = [...new Set(b.items.filter((i) => i.note).map((i) => i.note))];
-    $('budgetNotes').innerHTML = itemNotes.map((n) => `<li>${n}</li>`).join('');
-    $('budgetNotes').hidden = !itemNotes.length;
+    renderBudget(d.itinerary.budget);
   }
 
   if (d.narrative) {
