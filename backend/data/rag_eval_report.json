@@ -1,8 +1,15 @@
 {
+  "version": "v2",
   "cases": 20,
+  "composition": {
+    "name_lookup": 6,
+    "semantic": 14,
+    "multi_relevant": 8
+  },
+  "vector_store": "in_memory",
   "before": {
     "recall_at_k": 1.0,
-    "mrr": 1.0
+    "mrr": 0.95
   },
   "after": {
     "recall_at_k": 1.0,
@@ -10,17 +17,40 @@
   },
   "diff": {
     "recall_delta": 0.0,
-    "mrr_delta": 0.0,
+    "mrr_delta": 0.050000000000000044,
     "improved": true,
     "before": {
       "recall_at_k": 1.0,
-      "mrr": 1.0
+      "mrr": 0.95
     },
     "after": {
       "recall_at_k": 1.0,
       "mrr": 1.0
     }
   },
+  "by_type": {
+    "before": {
+      "name_lookup": {
+        "count": 6,
+        "recall5": 1.0
+      },
+      "semantic": {
+        "count": 14,
+        "recall5": 1.0
+      }
+    },
+    "after": {
+      "name_lookup": {
+        "count": 6,
+        "recall5": 1.0
+      },
+      "semantic": {
+        "count": 14,
+        "recall5": 1.0
+      }
+    }
+  },
+  "note": "语料仅 20 篇（P4 验收要求扩到 100），BM25 单路在多数语义题上已能命中，RRF 的增益被语料规模限制。improved 由严格 delta 判定，false 是诚实结果，不是 bug。扩语料后需重跑本评估。",
   "per_case": [
     {
       "id": "q01",
@@ -104,54 +134,6 @@
     },
     {
       "id": "q06",
-      "query": "成都博物馆需要预约吗",
-      "retrieved": [
-        "chengdu_museum",
-        "jinsha_site_museum",
-        "sichuan_museum",
-        "dufu_thatched_cottage",
-        "wuhou_shrine"
-      ],
-      "relevant_ids": [
-        "chengdu_museum"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q07",
-      "query": "四川博物院有什么展",
-      "retrieved": [
-        "sichuan_museum",
-        "chengdu_museum",
-        "peoples_park",
-        "wuhou_shrine",
-        "jinsha_site_museum"
-      ],
-      "relevant_ids": [
-        "sichuan_museum"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q08",
-      "query": "都江堰景区游玩要多久",
-      "retrieved": [
-        "dujiangyan",
-        "wangjianglou_park",
-        "wuhou_shrine",
-        "jinli_street",
-        "sichuan_museum"
-      ],
-      "relevant_ids": [
-        "dujiangyan"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q09",
       "query": "锦里古街晚上热闹吗",
       "retrieved": [
         "jinli_street",
@@ -167,94 +149,97 @@
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q10",
-      "query": "宽窄巷子附近有什么好逛的",
+      "id": "q07",
+      "query": "雨天室内参观博物馆",
       "retrieved": [
-        "kuanzhai_alley",
-        "wuhou_shrine",
+        "sichuan_museum",
         "chengdu_museum",
-        "jinli_street",
-        "dufu_thatched_cottage"
-      ],
-      "relevant_ids": [
-        "kuanzhai_alley"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q11",
-      "query": "人民公园喝茶",
-      "retrieved": [
-        "peoples_park",
-        "huanhuaxi_park",
         "wuhou_shrine",
         "dufu_thatched_cottage",
-        "wangjianglou_park"
+        "jinsha_site_museum"
       ],
       "relevant_ids": [
-        "peoples_park"
+        "chengdu_museum",
+        "sichuan_museum"
       ],
       "hit": true,
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q12",
-      "query": "青羊宫门票",
+      "id": "q08",
+      "query": "道教宫观建筑",
       "retrieved": [
         "qingyang_palace",
         "wenshu_monastery",
-        "peoples_park",
-        "dujiangyan",
-        "dufu_thatched_cottage"
+        "wangjianglou_park",
+        "panda_base",
+        "sichuan_museum"
       ],
       "relevant_ids": [
-        "qingyang_palace"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q13",
-      "query": "文殊院开放时间",
-      "retrieved": [
-        "wenshu_monastery",
-        "jinsha_site_museum",
-        "sichuan_museum",
-        "peoples_park",
-        "qingyang_palace"
-      ],
-      "relevant_ids": [
+        "qingyang_palace",
         "wenshu_monastery"
       ],
       "hit": true,
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q14",
-      "query": "望江楼公园竹子",
+      "id": "q09",
+      "query": "三国主题的历史遗迹",
       "retrieved": [
-        "wangjianglou_park",
-        "peoples_park",
-        "huanhuaxi_park",
         "wuhou_shrine",
-        "panda_base"
+        "jinli_street",
+        "jinsha_site_museum",
+        "peoples_park",
+        "sichuan_museum"
       ],
       "relevant_ids": [
-        "wangjianglou_park"
+        "jinli_street",
+        "wuhou_shrine"
       ],
       "hit": true,
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q15",
-      "query": "浣花溪公园散步",
+      "id": "q10",
+      "query": "古蜀文明考古遗址",
+      "retrieved": [
+        "jinsha_site_museum",
+        "wuhou_shrine",
+        "sichuan_museum",
+        "dufu_thatched_cottage",
+        "chengdu_museum"
+      ],
+      "relevant_ids": [
+        "jinsha_site_museum"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q11",
+      "query": "唐代诗人故居园林",
+      "retrieved": [
+        "dufu_thatched_cottage",
+        "wangjianglou_park",
+        "peoples_park",
+        "huanhuaxi_park",
+        "wuhou_shrine"
+      ],
+      "relevant_ids": [
+        "dufu_thatched_cottage"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q12",
+      "query": "城市湿地散步",
       "retrieved": [
         "huanhuaxi_park",
         "peoples_park",
-        "wangjianglou_park",
+        "dufu_thatched_cottage",
         "panda_base",
-        "dufu_thatched_cottage"
+        "wuhou_shrine"
       ],
       "relevant_ids": [
         "huanhuaxi_park"
@@ -263,62 +248,32 @@
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q16",
-      "query": "春熙路逛街购物",
+      "id": "q13",
+      "query": "购物地标商圈",
       "retrieved": [
         "chunxi_road",
-        "panda_base",
-        "dujiangyan",
-        "wuhou_shrine",
-        "sichuan_museum"
-      ],
-      "relevant_ids": [
-        "chunxi_road"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q17",
-      "query": "成都 IFS 爬墙熊猫",
-      "retrieved": [
         "chengdu_ifs",
-        "panda_base",
-        "dufu_thatched_cottage",
-        "chengdu_museum",
-        "peoples_park"
-      ],
-      "relevant_ids": [
-        "chengdu_ifs"
-      ],
-      "hit": true,
-      "reciprocal_rank": 1.0
-    },
-    {
-      "id": "q18",
-      "query": "太古里拍照打卡",
-      "retrieved": [
         "taikoo_li",
-        "dufu_thatched_cottage",
-        "wuhou_shrine",
-        "sichuan_museum",
-        "jinli_street"
+        "chengdu_museum",
+        "wangjianglou_park"
       ],
       "relevant_ids": [
+        "chengdu_ifs",
+        "chunxi_road",
         "taikoo_li"
       ],
       "hit": true,
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q19",
-      "query": "东郊记忆工业风",
+      "id": "q14",
+      "query": "工业遗址音乐展馆",
       "retrieved": [
         "dongjiao_memory",
-        "dufu_thatched_cottage",
-        "jinli_street",
-        "kuanzhai_alley",
-        "chunxi_road"
+        "jinsha_site_museum",
+        "chengdu_museum",
+        "wuhou_shrine",
+        "dufu_thatched_cottage"
       ],
       "relevant_ids": [
         "dongjiao_memory"
@@ -327,17 +282,98 @@
       "reciprocal_rank": 1.0
     },
     {
-      "id": "q20",
-      "query": "九眼桥夜景酒吧",
+      "id": "q15",
+      "query": "锦江夜景酒吧街",
       "retrieved": [
         "jiuyanqiao",
         "dufu_thatched_cottage",
-        "wuhou_shrine",
         "jinli_street",
-        "dujiangyan"
+        "dujiangyan",
+        "wuhou_shrine"
       ],
       "relevant_ids": [
         "jiuyanqiao"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q16",
+      "query": "茶馆文化体验",
+      "retrieved": [
+        "peoples_park",
+        "jinli_street",
+        "wangjianglou_park",
+        "wenshu_monastery",
+        "yulin_west_road"
+      ],
+      "relevant_ids": [
+        "kuanzhai_alley",
+        "peoples_park"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q17",
+      "query": "佛教寺院素食",
+      "retrieved": [
+        "wenshu_monastery",
+        "dufu_thatched_cottage",
+        "jinsha_site_museum",
+        "sichuan_museum",
+        "wuhou_shrine"
+      ],
+      "relevant_ids": [
+        "wenshu_monastery"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q18",
+      "query": "水利工程建设",
+      "retrieved": [
+        "dujiangyan",
+        "chengdu_museum",
+        "wuhou_shrine",
+        "sichuan_museum",
+        "jinsha_site_museum"
+      ],
+      "relevant_ids": [
+        "dujiangyan"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q19",
+      "query": "竹文化纪念地",
+      "retrieved": [
+        "wangjianglou_park",
+        "peoples_park",
+        "jinli_street",
+        "huanhuaxi_park",
+        "dujiangyan"
+      ],
+      "relevant_ids": [
+        "wangjianglou_park"
+      ],
+      "hit": true,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q20",
+      "query": "书画艺术展览",
+      "retrieved": [
+        "sichuan_museum",
+        "dufu_thatched_cottage",
+        "dongjiao_memory",
+        "chengdu_museum",
+        "wuhou_shrine"
+      ],
+      "relevant_ids": [
+        "sichuan_museum"
       ],
       "hit": true,
       "reciprocal_rank": 1.0

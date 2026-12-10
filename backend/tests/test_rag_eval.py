@@ -99,3 +99,31 @@ def test_bm25_baseline_on_fixed_cases() -> None:
     assert report.total == 20
     assert 0.0 <= report.recall_at_k <= 1.0
     assert 0.0 <= report.mrr <= 1.0
+
+
+def test_compare_delta_zero_is_not_improved() -> None:
+    """delta 全为 0 时 improved 必须为 false（旧实现用 >=，错误地返回 true）。"""
+    from app.tools.rag_eval import EvalReport, compare
+
+    before = EvalReport(total=2, recall_at_k=0.9, mrr=0.8, per_case=[])
+    after = EvalReport(total=2, recall_at_k=0.9, mrr=0.8, per_case=[])
+    diff = compare(before, after)
+    assert diff["recall_delta"] == 0.0
+    assert diff["mrr_delta"] == 0.0
+    assert diff["improved"] is False
+
+
+def test_compare_one_metric_better_counts_as_improved() -> None:
+    from app.tools.rag_eval import EvalReport, compare
+
+    before = EvalReport(total=2, recall_at_k=0.9, mrr=0.8, per_case=[])
+    after = EvalReport(total=2, recall_at_k=0.9, mrr=0.9, per_case=[])
+    assert compare(before, after)["improved"] is True
+
+
+def test_compare_regression_is_not_improved() -> None:
+    from app.tools.rag_eval import EvalReport, compare
+
+    before = EvalReport(total=2, recall_at_k=0.9, mrr=0.9, per_case=[])
+    after = EvalReport(total=2, recall_at_k=0.9, mrr=0.8, per_case=[])
+    assert compare(before, after)["improved"] is False

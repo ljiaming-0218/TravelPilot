@@ -63,10 +63,14 @@ def evaluate(
 
 
 def compare(before: EvalReport, after: EvalReport) -> dict:
+    recall_delta = after.recall_at_k - before.recall_at_k
+    mrr_delta = after.mrr - before.mrr
+    # 必须至少一项严格变好、且另一项不退步，才算改进。delta 全为 0 时 improved=false。
+    improved = (recall_delta > 0 or mrr_delta > 0) and recall_delta >= 0 and mrr_delta >= 0
     return {
-        "recall_delta": after.recall_at_k - before.recall_at_k,
-        "mrr_delta": after.mrr - before.mrr,
-        "improved": after.recall_at_k >= before.recall_at_k and after.mrr >= before.mrr,
+        "recall_delta": recall_delta,
+        "mrr_delta": mrr_delta,
+        "improved": improved,
         "before": {"recall_at_k": before.recall_at_k, "mrr": before.mrr},
         "after": {"recall_at_k": after.recall_at_k, "mrr": after.mrr},
     }
