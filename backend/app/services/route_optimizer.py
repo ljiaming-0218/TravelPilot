@@ -1,14 +1,26 @@
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping
 import datetime
 from datetime import time
+from pathlib import Path
 
 from pydantic import BaseModel, Field
 
 from app.agents.verifier import parse_opening_hours, resolve_opening_rule
 from app.models.poi import UNVERIFIED, Poi
+
+FAR_SUBURBS_PATH = Path(__file__).resolve().parents[2] / "data" / "far_suburbs.json"
+
+
+def load_far_suburb_ids(path: Path | str = FAR_SUBURBS_PATH) -> set[str]:
+    """读取显式维护的远郊景点清单；文件缺失时返回空集，不影响主链路。"""
+    target = Path(path)
+    if not target.exists():
+        return set()
+    return set(json.loads(target.read_text(encoding="utf-8")).get("poi_ids", []))
 
 _DURATION_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)")
 _DURATION_SINGLE_RE = re.compile(r"(\d+(?:\.\d+)?)")
@@ -144,11 +156,20 @@ def _rebalance(
     return balanced
 
 
-def cluster_pois(pois: list[Poi], k: int, min_per_day: int = 2) -> ClusterResult:
+def cluster_pois(
+    pois: list[Poi],
+    k: int,
+    min_per_day: int = 2,
+    far_suburb_ids: set[str] | None = None,
+) -> ClusterResult:
     """地理聚类分区：一区一天。
 
     聚类只用坐标做分区，不用来估算通勤时间；排线必须走真实通勤矩阵。
     初始化用最远点播种 + 固定排序，保证同样输入得到同样分区。
+
+    远郊景点（far_suburb_ids）单独成一天，不参与主城聚类——它们与主城通勤
+    超过 2 小时，混排会挤占当天其他景点。远郊数超过天数时只取前 k 个，
+    其余留给调用方说明。
 
     景点比天数少时按 min_per_day 压缩分区数：宁可少排几天，也不要退化成
     一天一个景点再空几天。返回的簇数可能小于 k，由调用方负责说明。
@@ -168,11 +189,25 @@ def cluster_pois(pois: list[Poi], k: int, min_per_day: int = 2) -> ClusterResult
     if not routable:
         return ClusterResult(clusters=[], no_coord=no_coord, closed=closed)
 
-    effective_k = min(k, max(1, len(routable) // min_per_day))
+    far_ids = far_suburb_ids or set()
+    far = [p for p in routable if p.id in far_ids]
+    main = [p for p in routable if p.id not in far_ids]
+
+    # 远郊每个单独成一天；天数不够时优先保证天数不超，多的远郊留给调用方说明
+    far_clusters = [[p] for p in far[:k]]
+    remaining_k = k - len(far_clusters)
+
+    if not main or remaining_k <= 0:
+        return ClusterResult(clusters=far_clusters, no_coord=no_coord, closed=closed)
+
+    routable = main
+    effective_k = min(remaining_k, max(1, len(routable) // min_per_day))
 
     if len(routable) <= effective_k:
-        clusters = [[p] for p in routable]
-        return ClusterResult(clusters=clusters, no_coord=no_coord, closed=closed)
+        main_clusters = [[p] for p in routable]
+        return ClusterResult(
+            clusters=far_clusters + main_clusters, no_coord=no_coord, closed=closed
+        )
 
     points = [(p.lat, p.lng) for p in routable]
     centroids = _farthest_point_seeds(points, effective_k)
@@ -189,7 +224,9 @@ def cluster_pois(pois: list[Poi], k: int, min_per_day: int = 2) -> ClusterResult
         clusters[index].append(poi)
     max_per_day = -(-len(routable) // effective_k)
     clusters = _rebalance(clusters, centroids, min_per_day, max_per_day)
-    return ClusterResult(clusters=clusters, no_coord=no_coord, closed=closed)
+    return ClusterResult(
+        clusters=far_clusters + clusters, no_coord=no_coord, closed=closed
+    )
 
 
 def _evaluate(

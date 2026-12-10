@@ -18,7 +18,7 @@ from app.models.requirement import TripRequirement
 from app.services import budget_service
 from app.services.duration_assumptions import load_assumptions, planning_duration
 from app.services.narrative import write_narrative
-from app.services.route_optimizer import cluster_pois, plan_day
+from app.services.route_optimizer import cluster_pois, load_far_suburb_ids, plan_day
 from app.services.ticket_price import parse_ticket_price
 from app.tools.snapshot import load_snapshot_matrix, load_snapshot_pois, snapshot_available
 
@@ -299,12 +299,23 @@ def fetch_pois(state: GraphState) -> GraphState:
 
 def cluster(state: GraphState) -> GraphState:
     requirement = state["requirement"]
-    result = cluster_pois(state["candidates"], requirement.days, min_per_day=MIN_POIS_PER_DAY)
+    far_ids = load_far_suburb_ids()
+    result = cluster_pois(
+        state["candidates"],
+        requirement.days,
+        min_per_day=MIN_POIS_PER_DAY,
+        far_suburb_ids=far_ids,
+    )
     notes = list(state.get("notes", []))
     for poi in result.no_coord:
         notes.append(f"{poi.name} 无坐标，无法分区")
     for poi in result.closed:
         notes.append(f"{poi.name} 当前闭馆：{poi.closed_note}")
+    far_names = [p.name for p in state["candidates"] if p.id in far_ids]
+    if far_names:
+        notes.append(
+            f"{'、'.join(far_names)} 是远郊景点，与主城通勤超过 2 小时，单独安排一天、不强行塞满"
+        )
     if len(result.clusters) < requirement.days:
         notes.append(
             f"可排景点只有 {len(state['candidates'])} 个，按每天至少 {MIN_POIS_PER_DAY} 个排，"

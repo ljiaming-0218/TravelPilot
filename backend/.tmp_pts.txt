@@ -1,0 +1,2 @@
+WGS84 pts: 104.1329312,30.7432278|104.0244323,30.6619682|104.0489307,30.6475766|104.04738,30.6484759|104.04918,30.66734
+order: ['panda_base', 'dufu_thatched_cottage', 'wuhou_shrine', 'jinli_street', 'kuanzhai_alley']

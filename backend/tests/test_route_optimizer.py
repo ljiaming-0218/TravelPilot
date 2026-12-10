@@ -197,3 +197,36 @@ def test_plan_day_records_assumption_when_no_anchor() -> None:
     route = ro.plan_day([poi("p")], {}, start_time=time(9, 0), end_time=time(18, 0), date=TUESDAY)
     assert route.stops[0].commute_minutes == 0
     assert any("首站" in note for note in route.assumptions)
+
+
+# --- 远郊景点单独成天 ---
+
+
+def test_far_suburb_gets_its_own_day() -> None:
+    pois = [
+        poi("city1", 30.65, 104.05),
+        poi("city2", 30.66, 104.06),
+        poi("city3", 30.64, 104.04),
+        poi("city4", 30.67, 104.07),
+        poi("far", 31.00, 103.62),
+    ]
+    result = ro.cluster_pois(pois, 3, min_per_day=2, far_suburb_ids={"far"})
+    groups = [[p.id for p in cluster] for cluster in result.clusters]
+    assert ["far"] in groups  # 远郊单独一天，不混排
+    assert all(len(group) >= 2 for group in groups if group != ["far"])
+
+
+def test_far_suburb_respects_day_limit() -> None:
+    pois = [
+        poi("city1"), poi("city2"),
+        poi("far1", 31.00, 103.62), poi("far2", 31.01, 103.60),
+    ]
+    result = ro.cluster_pois(pois, 2, min_per_day=1, far_suburb_ids={"far1", "far2"})
+    # 天数只有 2，全部给远郊，主城景点不排
+    assert len(result.clusters) == 2
+    assert all(len(cluster) == 1 for cluster in result.clusters)
+
+
+def test_load_far_suburb_ids_reads_config() -> None:
+    ids = ro.load_far_suburb_ids()
+    assert "dujiangyan" in ids

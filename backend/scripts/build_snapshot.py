@@ -64,15 +64,69 @@ def supplement_pois(client: AmapClient, pois: list[Poi]) -> tuple[list[Poi], lis
     return updated, report
 
 
-def build_matrix(client: AmapClient, pois: list[Poi]) -> tuple[dict[str, int], list[str]]:
+def build_matrix(
+    client: AmapClient,
+    pois: list[Poi],
+    progress_path: Path | None = None,
+) -> tuple[dict[str, int], list[str]]:
+    """用高德真实公交换乘（地铁优先）重建通勤矩阵。
+
+    2026-12-10 实测结论：驾车(type=1)对市内通勤偏乐观；纯公交 distance type=3
+    对远郊给出 16 小时的荒谬值；transit/integrated 的最快捷方案才是真实体验
+    （宽窄巷子→锦里地铁 36 分钟，春熙路→都江堰 159 分钟）。
+    这是点对点接口，N 个景点需 N×(N-1) 次调用；用 progress_path 断点续传，
+    每 25 条落盘一次，防止限流中断后前功尽弃。
+    """
     report: list[str] = []
     routable = [p for p in pois if p.lat is not None and p.lng is not None and p.status != "closed"]
     if not routable:
         return {}, ["没有带坐标的景点，无法生成通勤矩阵"]
 
     points = [(p.id, p.lng, p.lat) for p in routable]
-    matrix = client.distance_matrix(points, coordsys="WGS84")
-    report.append(f"通勤矩阵：{len(routable)} 个景点，{len(matrix)} 条边，调用 {len(routable)} 次距离接口")
+    converted = client.wgs84_to_gcj02([(lng, lat) for _, lng, lat in points])
+    gcj = [(pid, lng, lat) for (pid, _, _), (lng, lat) in zip(points, converted)]
+
+    # 断点续传：已查过的边直接复用，避免重复消耗配额
+    matrix: dict[tuple[str, str], int] = {}
+    if progress_path and progress_path.exists():
+        for key, minutes in json.loads(progress_path.read_text(encoding="utf-8")).items():
+            a, b = key.split("->")
+            matrix[(a, b)] = int(minutes)
+
+    total = len(gcj) * (len(gcj) - 1)
+    checked = 0
+    missing: list[str] = []
+    for a_id, a_lng, a_lat in gcj:
+        for b_id, b_lng, b_lat in gcj:
+            if a_id == b_id:
+                continue
+            key = f"{a_id}->{b_id}"
+            if (a_id, b_id) in matrix:
+                continue
+            minutes = client.transit_duration((a_lng, a_lat), (b_lng, b_lat), CITY)
+            checked += 1
+            if minutes is None:
+                missing.append(key)
+                continue
+            matrix[(a_id, b_id)] = minutes
+            report.append(f"  [{checked}/{total}] {key}: {minutes} 分钟")
+            if progress_path and checked % 25 == 0:
+                progress_path.write_text(
+                    json.dumps({f"{a}->{b}": m for (a, b), m in matrix.items()}, ensure_ascii=False),
+                    encoding="utf-8",
+                )
+
+    if progress_path:
+        progress_path.write_text(
+            json.dumps({f"{a}->{b}": m for (a, b), m in matrix.items()}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    report.append(
+        f"通勤矩阵：{len(routable)} 个景点，{len(matrix)}/{total} 条边，"
+        f"本次新查 {checked} 次公交换乘接口，未获取 {len(missing)} 条"
+    )
+    if missing:
+        report.append(f"未获取的边：{', '.join(missing[:10])}{'...' if len(missing) > 10 else ''}")
     return {f"{a}->{b}": minutes for (a, b), minutes in matrix.items()}, report
 
 
@@ -97,16 +151,22 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    matrix, matrix_report = build_matrix(client, updated)
+    matrix, matrix_report = build_matrix(client, updated, progress_path=SNAPSHOT / "transit_progress.json")
     MATRIX_SNAPSHOT.write_text(
         json.dumps(
             {
                 "city": CITY,
                 "generated_at": TODAY,
                 "coordsys": "WGS84 已转 GCJ-02 后调用高德",
-                "route_type": "驾车（高德 distance type=1）",
+                "route_type": "公交/地铁换乘（高德 transit/integrated，strategy=0 最快捷）",
                 "unit": "分钟",
-                "source": "https://restapi.amap.com/v3/distance",
+                "source": "https://restapi.amap.com/v3/direction/transit/integrated",
+                "probe_note": (
+                    "2026-12-10 实测：驾车(distance type=1)熊猫基地→宽窄巷子 38 分钟偏乐观；"
+                    "纯公交 distance type=3 都江堰给出 16 小时荒谬值、中位数 88 分钟会排不满；"
+                    "transit/integrated 最快捷方案宽度巷子→锦里地铁 36 分钟、"
+                    "春熙路→都江堰 159 分钟，是真实换乘时长。取所有换乘方案 duration 最小值，不做估算。"
+                ),
                 "matrix": matrix,
             },
             ensure_ascii=False,
