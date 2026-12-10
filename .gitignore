@@ -24,3 +24,5 @@ venv/
 # 临时产物
 *.log
 .DS_Store
+
+transit_progress.json
