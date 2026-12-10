@@ -16,8 +16,10 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.models.budget import BudgetItem
 from app.models.itinerary import DayPlan, Itinerary, Stop
 from app.models.poi import Poi
+from app.services import budget_service, ticket_budget
 
 ChangeKind = Literal["swap_poi", "change_days", "change_budget", "change_destination"]
 
@@ -153,6 +155,7 @@ def apply_change(
     change: ChangeRequest,
     pois: list[Poi],
     matrix: dict[tuple[str, str], int] | None = None,
+    frozen_extra_items: list[BudgetItem] | None = None,
 ) -> ChangeResult:
     """按写死的重算范围执行修改。
 
@@ -160,6 +163,9 @@ def apply_change(
     其他天原样保留（冻结跨城交通与酒店）。其余三类改动会改变分区/日期/目的地，
     局部修补只会得到看似合理实则失真的行程，因此只返回重算范围，
     由调用方重新走一遍完整链路（graph），不在这里偷偷算。
+
+    预算一律重算：门票按新行程从景点库已核实票价算，其余分项沿用调用方给出的
+    冻结项（跨城交通与住宿）。调用方不得把前端传来的金额传进来。
     """
     scope = plan_scope(change.kind, day_index=change.day_index)
     notes: list[str] = []
@@ -178,83 +184,99 @@ def apply_change(
         )
         if target is None:
             raise ValueError(f"行程中没有第 {change.day_index} 天")
+
+        # 换景点必须真的换掉一个：old_poi_id 不在当天就报错，不静默变成追加。
         old_ids = [s.poi_id for s in target.stops if s.poi_id]
-        if change.old_poi_id and change.old_poi_id in old_ids:
-            ids = [change.new_poi_id if i == change.old_poi_id else i for i in old_ids]
-        else:
-            ids = old_ids + [change.new_poi_id]
+        if change.old_poi_id is None:
+            raise ValueError("换景点必须指定 old_poi_id；新增景点请走完整链路重新生成")
+        if change.old_poi_id not in old_ids:
+            raise ValueError(
+                f"第 {change.day_index} 天没有 {change.old_poi_id}，无法替换"
+            )
+        ids = [change.new_poi_id if i == change.old_poi_id else i for i in old_ids]
         # 去掉重复但保留顺序
         ids = list(dict.fromkeys(ids))
         day_pois = [lookup[i] for i in ids if i in lookup]
 
-        from app.agents.verifier import parse_opening_hours, resolve_opening_rule
         from app.services.duration_assumptions import load_assumptions, planning_duration
         from app.services.route_optimizer import plan_day
 
         assumptions = load_assumptions()
-        # 与主链路 fetch_pois 一致：有 opening_rules 就按出行日期解析唯一窗口，
-        # 不要因为 opening_hours 文本含多个时段就误判为不可排。
-        if target.date:
-            day_dates = [target.date]
-        elif itinerary.requirement.start_date:
-            day_dates = [
-                itinerary.requirement.start_date
-                + datetime.timedelta(days=change.day_index - 1)
-            ]
-        else:
-            day_dates = [datetime.date.today()]
-        schedulable: list[Poi] = []
+        # 开放时间一律交给 plan_day 判定：它对 opening_rules 用 resolve_opening_rule，
+        # 对文本用 parse_opening_hours + window_for(weekday)。没有出行日期时
+        # weekday 为 None，window_for 会取各开放日窗口的交集（必然开放的时段），
+        # 这里不再自己兜底成「今天」，避免同一份行程在不同日子重排出不同结果。
+        day_date = target.date
+        if day_date is None and itinerary.requirement.start_date:
+            day_date = itinerary.requirement.start_date + datetime.timedelta(
+                days=change.day_index - 1
+            )
+
+        planned: list[Poi] = []
         for p in day_pois:
-            if p.opening_rules:
-                rules = [resolve_opening_rule(p.opening_rules, dt) for dt in day_dates]
-                if not all(rules):
-                    notes.append(f"{p.name} 出行日期未匹配到唯一开放窗口，未参与重排")
-                    continue
-            else:
-                spec = parse_opening_hours(p.opening_hours)
-                if spec is None or spec.ambiguous:
-                    notes.append(f"{p.name} 开放时间未获取或有多时段，未参与重排")
-                    continue
             # 与主链路一致：建议时长未获取/经验值时套用显式标注的规划假设，
             # 只影响本次重排，不写回景点库。
             label, duration_note = planning_duration(p, assumptions)
             if duration_note:
                 notes.append(duration_note)
-            schedulable.append(
+            planned.append(
                 p if label == p.suggested_duration_hours
                 else p.model_copy(update={"suggested_duration_hours": label})
             )
 
         route = plan_day(
-            schedulable,
+            planned,
             matrix or {},
             start_time=datetime.time(9, 30),
             end_time=datetime.time(20, 0),
-            date=target.date,
+            date=day_date,
         )
         notes.extend(route.assumptions)
         for skipped in route.skipped:
             notes.append(f"第 {change.day_index} 天跳过 {skipped.name}：{skipped.reason}")
+
+        # 保留当天非 poi 节点（用餐 / 住宿 / 交通），重排只动景点。
+        kept_stops = [s for s in target.stops if s.kind != "poi"]
+        replanned_stops = [
+            Stop(
+                kind="poi",
+                poi_id=s.poi_id,
+                name=s.name,
+                start=s.start,
+                end=s.end,
+                lat=lookup[s.poi_id].lat if s.poi_id in lookup else None,
+                lng=lookup[s.poi_id].lng if s.poi_id in lookup else None,
+            )
+            for s in route.stops
+        ]
+        merged = sorted(replanned_stops + kept_stops, key=lambda s: s.start)
 
         frozen = freeze_unchanged_days(itinerary, scope)
         new_days = [
             frozen[i] if i in frozen else DayPlan(
                 day_index=change.day_index,
                 date=target.date,
-                stops=[
-                    Stop(poi_id=s.poi_id, name=s.name, start=s.start, end=s.end)
-                    for s in route.stops
-                ],
+                stops=merged,
             )
             for i in sorted({*(d.day_index for d in itinerary.days), change.day_index})
         ]
+
+        # 预算按新行程重算：门票从景点库算，其余分项沿用冻结项。
+        requirement = itinerary.requirement
+        ranges = budget_service.load_city_ranges()
+        ticket_items = ticket_budget.build_ticket_items(new_days, pois)
+        summary = budget_service.estimate_budget(
+            requirement, ranges, ticket_items + list(frozen_extra_items or [])
+        )
         notes.append(
             f"仅重排第 {change.day_index} 天；跨城交通与住宿冻结，"
-            f"预算中仅门票分项随景点变化，由调用方按新景点重算"
+            f"门票与预算合计已按新行程重算"
         )
         return ChangeResult(
             scope=scope,
-            itinerary=itinerary.model_copy(update={"days": new_days}),
+            itinerary=Itinerary(
+                requirement=requirement, days=new_days, budget=summary
+            ),
             needs_full_rerun=False,
             notes=notes,
         )

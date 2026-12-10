@@ -228,7 +228,7 @@ travelpilot/                     # 实际根目录：E:\Qoderwork\trip_Agent
 - [x] P2 最小链路（2026-12-09）
 - [ ] P3 接真实数据源（**部分完成**；高德 key 已实测、快照与缓存完成；2026-12-10 通勤矩阵已改为高德 `transit/integrated` 真实地铁公交换乘，实测驾车偏乐观、纯公交 type=3 远郊给出 16 小时荒谬值。缺口：飞常准与 Tavily key 仍为空占位；`snapshot/transport.json` 实际来自携程 OTA 页面而非飞常准）
 - [ ] P4 RAG 检索链路（**部分完成**；检索链路 + 评估框架 + 独立 Milvus 完成。2026-12-10 评估集改为 6 题按名 + 14 题语义，`improved` 严格 delta 判定修好，评估可离线跑；当前 BM25 MRR=0.950 vs RRF MRR=1.000。缺口：景点库仍 20 条、重庆语料未建，语料规模限制 Recall 仍饱和；`graph.py` 未调用 RAG——20 景点下标签匹配已覆盖候选池，语义召回无增量价值，扩到 100 景点后再接）
-- [x] P5 增量修改 + 记忆 + 导出（2026-12-10；换景点局部重排、三类改动重算范围写死、长期偏好单一 JSON 存储 + 解释写进行程单、Markdown 导出带高德链接。382 条测试全绿。缺口：PDF 导出属砍 scope 首项未实现；全量类改动只返回重跑要求、不自动重跑）
+- [x] P5 增量修改 + 记忆 + 导出（2026-12-10；换景点局部重排、三类改动重算范围写死、长期偏好单一 JSON 存储 + 解释写进行程单、Markdown 导出带高德链接。394 条测试全绿。**红线修复**：换景点与导出接口一律丢弃请求里的 budget，门票按新行程从景点库重算、交通项由后端数据源派生，改后重跑 verifier；重排保留非景点节点与坐标；找不到要换的旧景点直接报错而非静默追加；无出行日期时复用"各开放日窗口交集"而非 `date.today()`。缺口：PDF 导出属砍 scope 首项未实现；全量类改动只返回重跑要求、不自动重跑）
 
 ### P0 实际交付（2026-12-09）
 
@@ -294,6 +294,7 @@ conda 的 `conda run -n travelpilot python` 在本目录会报错并弹交互提
 
 - **高德距离测量接口的 `destination` 只接受一个坐标**，传多个直接 `INVALID_PARAMS`。可用形态是「全部起点 → 单个终点」一次返回 N 条结果，所以 N 个景点的完整矩阵是 **N 次调用**，不是 N² 次。20 个景点实测 18 次调用拿到 306 条边。
 - 高德坐标是 GCJ-02，景点库存的是 WGS84。直接传 WGS84 会定位到几百米外，必须先调 `/v3/assistant/coordinate/convert` 转换。
+- **高德 URI 链接的坐标系（2026-12-10 核实，与直觉不同）**：`uri.amap.com/marker` 支持 `coordinate=wgs84`，声明后可直接传 WGS84；`uri.amap.com/navigation` **没有** coordinate 参数，加了不生效，必须传 GCJ-02。navigation 的 `via` **最多只支持一个途经点**（多个用分号分隔无效）。因此导出用 `app/tools/coords.py` 做离线转换（不调接口，导出要能断网跑）：对成都 19 个景点与高德官方转换接口比对，最大偏差 0.7 米；不转换直接用则偏 358–364 米。
 - 高德 POI 详情的 `biz_ext.opentime2` / `open_time` 可补开放时间，属于工具结果，可采信为事实（带来源 URL）。实测补到 9 个景点。
 - 魔搭模型 ID 会下线：`DeepSeek-V3.2`、`V4-Flash-0731`、`V4.1-Flash`、`V4-Pro` 均报 `has no provider supported`，只有 `deepseek-ai/DeepSeek-V4-Flash-Vision-Exp` 可用。
 - `openai>=3,<4` 的疑点已澄清：官方 SDK 当前主版本就是 3，WorkPilot 那行写法正确。

@@ -11,6 +11,7 @@ from urllib.parse import quote
 from app.models.budget import CATEGORIES
 from app.models.itinerary import Itinerary, Stop
 from app.models.poi import Poi
+from app.tools.coords import wgs84_to_gcj02
 
 CATEGORY_LABELS = {
     "transport": "交通",
@@ -38,31 +39,42 @@ def _stop_with_coords(stop: Stop, poi_lookup: dict[str, Poi]) -> Stop:
 
 
 def amap_marker_url(stop: Stop, poi_lookup: dict[str, Poi] | None = None) -> str | None:
-    """单个景点的高德地图链接。坐标来自景点库，缺坐标返回 None（不猜）。"""
+    """单个景点的高德地图链接。坐标来自景点库，缺坐标返回 None（不猜）。
+
+    景点库存的是 WGS84，marker 链接用 coordinate=wgs84 显式声明坐标系，
+    避免高德按默认的 GCJ-02 解读导致标记点偏移几百米。
+    """
     located = _stop_with_coords(stop, poi_lookup or {})
     if located.lat is None or located.lng is None:
         return None
     return (
         f"https://uri.amap.com/marker?position={located.lng},{located.lat}"
-        f"&name={quote(located.name)}"
+        f"&name={quote(located.name)}&coordinate=wgs84&src=travelpilot"
     )
 
 
 def amap_route_url(
     stops: list[Stop], poi_lookup: dict[str, Poi] | None = None
 ) -> str | None:
-    """当天多点导航链接：第一个点为起点，其余为途经点。缺坐标的点跳过。"""
+    """当天路线导航链接：首站 → 末站，公交/地铁口径。
+
+    两处与文档对齐（2026-12-10 核实）：
+    - navigation 链接没有 coordinate 参数，坐标必须先转成 GCJ-02，否则偏几百米；
+    - via 最多只支持一个途经点，所以只串首末两站，中间的点各自有 marker 链接。
+    """
     lookup = poi_lookup or {}
     located = [_stop_with_coords(s, lookup) for s in stops]
     with_coords = [s for s in located if s.lat is not None and s.lng is not None]
-    if not with_coords:
+    if len(with_coords) < 2:
         return None
-    origin = f"{with_coords[0].lng},{with_coords[0].lat}"
-    waypoints = ";".join(f"{s.lng},{s.lat}" for s in with_coords[1:])
-    parts = [f"from={origin}", f"to={origin}", "mode=car", "src=travelpilot"]
-    if waypoints:
-        parts.insert(2, f"via={waypoints}")
-    return "https://uri.amap.com/navigation?" + "&".join(parts)
+    first, last = with_coords[0], with_coords[-1]
+    origin_lng, origin_lat = wgs84_to_gcj02(first.lng, first.lat)
+    dest_lng, dest_lat = wgs84_to_gcj02(last.lng, last.lat)
+    return (
+        "https://uri.amap.com/navigation?"
+        f"from={origin_lng},{origin_lat}&to={dest_lng},{dest_lat}"
+        "&mode=bus&src=travelpilot"
+    )
 
 
 def _fmt_stop(stop: Stop, poi_lookup: dict[str, Poi]) -> list[str]:

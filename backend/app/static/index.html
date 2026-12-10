@@ -64,7 +64,7 @@
       <summary>增量修改（换景点只重排当天，交通酒店冻结）</summary>
       <p class="empty">输入景点 id（如 jinli_street）。换目的地/天数/预算需重新生成，不能用局部补丁。</p>
       <label>第 <input id="changeDay" type="number" min="1" value="1" style="width:4em"> 天</label>
-      <label>原景点 id <input id="changeOld" type="text" placeholder="留空则新增"></label>
+      <label>原景点 id <input id="changeOld" type="text" placeholder="必填，如 chunxi_road"></label>
       <label>新景点 id <input id="changeNew" type="text" placeholder="如 jinli_street"></label>
       <button id="changeGo">应用换景点</button>
       <p id="changeResult"></p>
@@ -144,8 +144,8 @@ $('changeGo').onclick = async () => {
     }),
   });
   const data = await res.json();
-  if (!res.ok) {
-    $('changeResult').textContent = data.detail || '修改失败';
+  if (!res.ok || data.error) {
+    $('changeResult').textContent = '修改失败：' + (data.error || data.detail || '未知错误');
     return;
   }
   $('changeResult').textContent = '重算范围：' + data.scope.description;
@@ -155,6 +155,12 @@ $('changeGo').onclick = async () => {
   }
   lastResult = { ...lastResult, itinerary: data.itinerary };
   renderPlanOnly(data.itinerary);
+  const report = data.report;
+  if (report) {
+    $('changeResult').textContent +=
+      '；校验：' + (report.passed ? '通过' : '未通过') +
+      (report.errors.length ? '（' + report.errors.map((e) => e.message).join('；') + '）' : '');
+  }
   if (data.notes && data.notes.length) {
     const box = $('noteBox');
     box.hidden = false;

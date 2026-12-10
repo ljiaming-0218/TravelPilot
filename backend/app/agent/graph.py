@@ -13,13 +13,12 @@ from app.agents.super_agent import CollectionState, collect
 from app.agents.verifier import VerificationReport, parse_opening_hours, resolve_opening_rule, verify
 from app.models.budget import BudgetItem, BudgetSummary
 from app.models.itinerary import DayPlan, Itinerary, Stop
-from app.models.poi import UNVERIFIED, Poi
+from app.models.poi import Poi
 from app.models.requirement import TripRequirement
-from app.services import budget_service
+from app.services import budget_service, ticket_budget
 from app.services.duration_assumptions import load_assumptions, planning_duration
 from app.services.narrative import write_narrative
 from app.services.route_optimizer import cluster_pois, load_far_suburb_ids, plan_day
-from app.services.ticket_price import parse_ticket_price
 from app.tools.snapshot import load_snapshot_matrix, load_snapshot_pois, snapshot_available
 
 NODE_SEQUENCE = (
@@ -390,44 +389,7 @@ def plan(state: GraphState) -> GraphState:
 
 
 def _ticket_items(state: GraphState, days: list[DayPlan]) -> list[BudgetItem]:
-    lookup = {p.id: p for p in state["pois"]}
-    total = 0.0
-    free: list[str] = []
-    missing: list[str] = []
-    undecidable: list[str] = []
-    for day in days:
-        for stop in day.stops:
-            poi = lookup.get(stop.poi_id)
-            if poi is None:
-                continue
-            if UNVERIFIED in poi.ticket_price:
-                missing.append(poi.name)
-                continue
-            price = parse_ticket_price(poi.ticket_price)
-            if price is None:
-                undecidable.append(poi.name)
-                continue
-            if price == 0.0:
-                free.append(poi.name)
-            total += price
-
-    note = "门票金额取自景点库已核实票价"
-    if free:
-        note += f"；{len(free)} 个景点已核实免费（0 元）：{'、'.join(free)}"
-    if missing:
-        note += f"；{len(missing)} 个景点票价未获取，未计入"
-    if undecidable:
-        note += f"；{len(undecidable)} 个景点票价原文无法唯一确定成人标准票价，未计入：{'、'.join(undecidable)}"
-    return [
-        BudgetItem(
-            category="ticket",
-            label="门票（景点库已核实票价）",
-            amount=round(total, 2),
-            source="actual",
-            verified=not missing and not undecidable,
-            note=note,
-        )
-    ]
+    return ticket_budget.build_ticket_items(days, state["pois"])
 
 
 def budget_calc(state: GraphState) -> GraphState:

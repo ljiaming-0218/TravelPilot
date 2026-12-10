@@ -202,7 +202,8 @@ def test_export_joins_coords_from_poi_library() -> None:
     md = itinerary_service.export_markdown(trip, [poi])
     assert "uri.amap.com/marker" in md
     assert "104.13,30.74" in md
-    assert "uri.amap.com/navigation" in md
+    # marker 声明坐标系，避免高德按 GCJ-02 解读 WGS84 造成几百米偏移
+    assert "coordinate=wgs84" in md
 
 
 def test_apply_change_swap_replans_only_target_day() -> None:
@@ -236,3 +237,146 @@ def test_apply_change_days_refuses_local_patch() -> None:
     assert result.needs_full_rerun is True
     assert result.itinerary is None
     assert "重新走完整链路" in "".join(result.notes)
+
+
+# --- 红线：预算必须按新行程重算，且不采信任何外部金额 ---
+
+
+def _poi(pid: str, name: str, ticket: str) -> "Poi":
+    from app.models.poi import Poi
+
+    return Poi(
+        id=pid, name=name, lat=30.65, lng=104.06, coord_source="test",
+        opening_hours="9:00-18:00", ticket_price=ticket,
+        suggested_duration_hours="2", source_urls=["http://example.com"],
+        verified_at="2026-12-10",
+    )
+
+
+def _trip_with(poi_id: str, name: str) -> Itinerary:
+    req = TripRequirement(
+        origin_city="重庆", destination_city="成都", days=1, nights=0,
+        people=2, total_budget=3000, preferences=[],
+    )
+    return Itinerary(
+        requirement=req,
+        days=[DayPlan(day_index=1, stops=[
+            Stop(kind="poi", poi_id=poi_id, name=name,
+                 start=datetime.time(9, 30), end=datetime.time(11, 30))
+        ])],
+    )
+
+
+def test_swap_free_to_paid_changes_budget_total() -> None:
+    """把免费景点换成收费景点，门票分项与合计必须变化。"""
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    before = incremental.apply_change(
+        trip, ChangeRequest(kind="swap_poi", day_index=1,
+                            old_poi_id="free_poi", new_poi_id="free_poi"),
+        pois, {},
+    )
+    after = incremental.apply_change(
+        trip, ChangeRequest(kind="swap_poi", day_index=1,
+                            old_poi_id="free_poi", new_poi_id="paid_poi"),
+        pois, {},
+    )
+    before_ticket = before.itinerary.budget.by_category("ticket")
+    after_ticket = after.itinerary.budget.by_category("ticket")
+    assert before_ticket == 0.0
+    assert after_ticket == 80.0
+    assert after.itinerary.budget.total > before.itinerary.budget.total
+
+
+def test_apply_change_ignores_incoming_budget_amounts() -> None:
+    """请求里带来的预算金额一律不采信：门票由景点库重算。"""
+    from app.models.budget import BudgetItem
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    # 伪造一份「门票 0 元」的预算，模拟前端篡改
+    tampered = trip.model_copy(update={
+        "budget": BudgetSummary(
+            items=[BudgetItem(category="ticket", label="门票", amount=0.0,
+                              source="actual", verified=True)],
+            cap=3000,
+        )
+    })
+    result = incremental.apply_change(
+        tampered, ChangeRequest(kind="swap_poi", day_index=1,
+                                old_poi_id="free_poi", new_poi_id="paid_poi"),
+        pois, {},
+    )
+    assert result.itinerary.budget.by_category("ticket") == 80.0
+
+
+def test_swap_unknown_old_poi_raises_instead_of_appending() -> None:
+    """找不到要换掉的旧景点必须报错，不能静默变成追加。"""
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    with pytest.raises(ValueError, match="没有"):
+        incremental.apply_change(
+            trip, ChangeRequest(kind="swap_poi", day_index=1,
+                                old_poi_id="not_in_day", new_poi_id="paid_poi"),
+            pois, {},
+        )
+
+
+def test_swap_without_old_poi_raises() -> None:
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    with pytest.raises(ValueError, match="old_poi_id"):
+        incremental.apply_change(
+            trip, ChangeRequest(kind="swap_poi", day_index=1,
+                                old_poi_id=None, new_poi_id="paid_poi"),
+            pois, {},
+        )
+
+
+def test_replan_keeps_non_poi_stops_and_coords() -> None:
+    """重排只动景点：当天的用餐/住宿节点与坐标必须保留。"""
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    trip = trip.model_copy(update={"days": [DayPlan(day_index=1, stops=[
+        Stop(kind="poi", poi_id="free_poi", name="免费景点",
+             start=datetime.time(9, 30), end=datetime.time(11, 30)),
+        Stop(kind="meal", name="午餐", start=datetime.time(12, 0),
+             end=datetime.time(13, 0)),
+    ])]})
+    result = incremental.apply_change(
+        trip, ChangeRequest(kind="swap_poi", day_index=1,
+                            old_poi_id="free_poi", new_poi_id="paid_poi"),
+        pois, {},
+    )
+    stops = result.itinerary.days[0].stops
+    assert any(s.kind == "meal" and s.name == "午餐" for s in stops)
+    poi_stops = [s for s in stops if s.kind == "poi"]
+    assert poi_stops and poi_stops[0].lat == 30.65 and poi_stops[0].lng == 104.06
+
+
+def test_replan_without_date_is_deterministic() -> None:
+    """没有出行日期时不能兜底成「今天」，同一份行程重排结果必须稳定。"""
+    from app.services.incremental import ChangeRequest
+
+    pois = [_poi("free_poi", "免费景点", "免费"), _poi("paid_poi", "收费景点", "80 元")]
+    trip = _trip_with("free_poi", "免费景点")
+    assert trip.requirement.start_date is None
+    results = [
+        incremental.apply_change(
+            trip, ChangeRequest(kind="swap_poi", day_index=1,
+                                old_poi_id="free_poi", new_poi_id="paid_poi"),
+            pois, {},
+        ).itinerary.days[0].stops
+        for _ in range(2)
+    ]
+    assert [(s.poi_id, s.start, s.end) for s in results[0]] == \
+           [(s.poi_id, s.start, s.end) for s in results[1]]

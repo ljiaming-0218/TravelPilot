@@ -17,13 +17,18 @@ from app.agent.graph import (
     dedupe_notes,
     default_matrix_source,
     default_poi_source,
+    default_transport_source,
 )
+from app.agents import transport_agent
 from app.agents.super_agent import CollectionState
+from app.agents.verifier import verify
 from app.models.itinerary import Itinerary
 from app.models.poi import Poi
+from app.services import budget_service
 from app.services import itinerary as itinerary_service
 from app.services import incremental as incremental_service
 from app.services import preferences as pref_service
+from app.services import ticket_budget
 from app.tools.llm import LlmClient
 
 PAGE_PATH = Path(__file__).resolve().parent / "static" / "index.html"
@@ -156,19 +161,24 @@ class PreferenceRequest(BaseModel):
 async def export_itinerary(request: ExportRequest) -> dict:
     """把前端已生成的行程渲染成 Markdown。景点库从快照重新加载，不信任前端传来的价格。
 
-    前端回传的是 model_dump，含 computed_field（total 等）；BudgetSummary 的
-    extra="forbid" 会拒绝它们——这是红线设计，不能绕过。因此预算只用 items
-    由代码重建，合计仍由 computed_field 算，不信前端传来的任何数字。
+    请求里的 budget 一律丢弃：导出只渲染时间线与需求，预算表由后端按行程重算，
+    避免把前端传来的金额原样渲染成一份看似闭合的预算表。
     """
     raw = dict(request.itinerary)
-    if raw.get("budget"):
-        budget_raw = dict(raw["budget"])
-        # 只保留输入字段，丢弃所有 computed_field
-        allowed = {"items", "cap"}
-        budget_raw = {k: v for k, v in budget_raw.items() if k in allowed}
-        raw["budget"] = budget_raw
+    raw.pop("budget", None)
     itinerary = Itinerary.model_validate(raw)
     pois: list[Poi] = default_poi_source(itinerary.requirement.destination_city)
+    # 预算由后端重算，不采信请求里的任何金额
+    ticket_items = ticket_budget.build_ticket_items(itinerary.days, pois)
+    itinerary = itinerary.model_copy(
+        update={
+            "budget": budget_service.estimate_budget(
+                itinerary.requirement,
+                budget_service.load_city_ranges(),
+                ticket_items,
+            )
+        }
+    )
     # 偏好解释写进行程单
     notes = list(request.notes or [])
     store = pref_service.load()
@@ -186,21 +196,51 @@ async def export_itinerary(request: ExportRequest) -> dict:
 async def change_itinerary(request: dict) -> dict:
     """增量修改。换景点走局部重排（冻结交通与酒店），其余改动要求全量重跑。
 
-    只接收景点 id，不接收前端算好的时间和价格；重排与预算仍由代码完成。
+    只接收景点 id 与需求，不接收前端算好的时间、价格或预算表：
+    请求里的 budget 字段一律丢弃，预算由后端按新行程重算，校验由 verifier 重跑。
     """
     raw_itinerary = dict(request.get("itinerary") or {})
-    if raw_itinerary.get("budget"):
-        raw_itinerary["budget"] = {
-            k: v for k, v in dict(raw_itinerary["budget"]).items()
-            if k in {"items", "cap"}
-        }
+    # 红线：价格只来自工具结果。前端回传的预算金额一律不采信，
+    # 否则把门票改成 0 元就能得到一份「预算闭合」的行程单。
+    raw_itinerary.pop("budget", None)
     itinerary = Itinerary.model_validate(raw_itinerary)
     change = incremental_service.ChangeRequest.model_validate(request.get("change") or {})
     city = itinerary.requirement.destination_city
     pois: list[Poi] = default_poi_source(city)
     matrix = default_matrix_source(pois)
-    result = incremental_service.apply_change(itinerary, change, pois, matrix)
+
+    # 冻结项：跨城交通与住宿来自后端自己的数据源，不从请求里取。
+    transport_plan = transport_agent.plan_transport(
+        origin=itinerary.requirement.origin_city,
+        destination=itinerary.requirement.destination_city,
+        depart_date=itinerary.requirement.start_date,
+        people=itinerary.requirement.people,
+        options=default_transport_source(
+            itinerary.requirement.origin_city,
+            itinerary.requirement.destination_city,
+            itinerary.requirement.start_date,
+        ),
+        preference=itinerary.requirement.transport_pref,
+    )
+    frozen_extra = [transport_plan.item] if transport_plan.item else []
+
+    try:
+        result = incremental_service.apply_change(
+            itinerary, change, pois, matrix, frozen_extra_items=frozen_extra
+        )
+    except ValueError as exc:
+        return {"error": str(exc), "needs_full_rerun": False, "itinerary": None}
+
     scope = result.scope
+    report = None
+    if result.itinerary is not None:
+        lookup = {p.id: p for p in pois}
+        verification = verify(result.itinerary, lookup)
+        report = {
+            "passed": verification.passed,
+            "errors": [i.model_dump(mode="json") for i in verification.errors],
+            "warnings": [i.model_dump(mode="json") for i in verification.warnings],
+        }
     return {
         "scope": {
             "replan_days": list(scope.replan_days),
@@ -212,7 +252,8 @@ async def change_itinerary(request: dict) -> dict:
         },
         "needs_full_rerun": result.needs_full_rerun,
         "itinerary": result.itinerary.model_dump(mode="json") if result.itinerary else None,
-        "notes": result.notes,
+        "report": report,
+        "notes": result.notes + (transport_plan.notes if result.itinerary else []),
     }
 
 
