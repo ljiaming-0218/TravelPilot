@@ -26,3 +26,6 @@ venv/
 .DS_Store
 
 transit_progress.json
+
+# 运行时偏好数据（用户本地）
+backend/data/preferences.json

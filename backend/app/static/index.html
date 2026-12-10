@@ -58,7 +58,17 @@
 
   <section id="planBox" hidden>
     <h2>行程时间线</h2>
+    <button id="export">导出 Markdown</button>
     <div id="plan"></div>
+    <details id="changeBox">
+      <summary>增量修改（换景点只重排当天，交通酒店冻结）</summary>
+      <p class="empty">输入景点 id（如 jinli_street）。换目的地/天数/预算需重新生成，不能用局部补丁。</p>
+      <label>第 <input id="changeDay" type="number" min="1" value="1" style="width:4em"> 天</label>
+      <label>原景点 id <input id="changeOld" type="text" placeholder="留空则新增"></label>
+      <label>新景点 id <input id="changeNew" type="text" placeholder="如 jinli_street"></label>
+      <button id="changeGo">应用换景点</button>
+      <p id="changeResult"></p>
+    </details>
   </section>
 
   <section id="narrativeBox" hidden>
@@ -93,6 +103,75 @@
 <script>
 const $ = (id) => document.getElementById(id);
 let labels = {};
+let lastResult = null;
+
+$('export').onclick = async () => {
+  if (!lastResult || !lastResult.itinerary) return;
+  const res = await fetch('/api/trip/export', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      itinerary: lastResult.itinerary,
+      narrative: d_narrative(),
+      notes: [...(lastResult.assumptions || []), ...(lastResult.notes || [])],
+    }),
+  });
+  const data = await res.json();
+  const blob = new Blob([data.markdown], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'travelpilot-行程单.md';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+function d_narrative() { return $('narrative').textContent || null; }
+
+$('changeGo').onclick = async () => {
+  if (!lastResult || !lastResult.itinerary) return;
+  $('changeResult').textContent = '重排中…';
+  const res = await fetch('/api/trip/change', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      itinerary: lastResult.itinerary,
+      change: {
+        kind: 'swap_poi',
+        day_index: Number($('changeDay').value),
+        old_poi_id: $('changeOld').value.trim() || null,
+        new_poi_id: $('changeNew').value.trim(),
+      },
+    }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    $('changeResult').textContent = data.detail || '修改失败';
+    return;
+  }
+  $('changeResult').textContent = '重算范围：' + data.scope.description;
+  if (data.needs_full_rerun || !data.itinerary) {
+    $('changeResult').textContent += '；本次改动需重新生成完整行程。';
+    return;
+  }
+  lastResult = { ...lastResult, itinerary: data.itinerary };
+  renderPlanOnly(data.itinerary);
+  if (data.notes && data.notes.length) {
+    const box = $('noteBox');
+    box.hidden = false;
+    $('notes').innerHTML = [...data.notes].map((n) => `<li>${n}</li>`).join('');
+  }
+};
+
+function renderPlanOnly(itinerary) {
+  $('plan').innerHTML = itinerary.days.map((day) => {
+    const stops = day.stops.length
+      ? `<table><tr><th>时间</th><th>景点</th></tr>${day.stops
+          .map((s) => `<tr><td>${s.start.slice(0,5)}–${s.end.slice(0,5)}</td><td>${s.name}</td></tr>`)
+          .join('')}</table>`
+      : '<p class="empty">当天没有可排入的景点</p>';
+    return `<div class="day"><h3>第 ${day.day_index} 天${day.date ? ' · ' + day.date : ''}</h3>${stops}</div>`;
+  }).join('');
+}
 
 $('go').onclick = async () => {
   const text = $('need').value.trim();
@@ -146,6 +225,7 @@ function handle(block) {  const eventLine = block.split('\n').find((l) => l.star
     const li = $('node-' + data.node);
     if (li) li.classList.add('done');
   } else if (event === 'done') {
+    lastResult = data;
     render(data);
   }
 }

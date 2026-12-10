@@ -10,8 +10,20 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel
 
 from app import config
-from app.agent.graph import NODE_SEQUENCE, TripDeps, build_graph, dedupe_notes
+from app.agent.graph import (
+    NODE_SEQUENCE,
+    TripDeps,
+    build_graph,
+    dedupe_notes,
+    default_matrix_source,
+    default_poi_source,
+)
 from app.agents.super_agent import CollectionState
+from app.models.itinerary import Itinerary
+from app.models.poi import Poi
+from app.services import itinerary as itinerary_service
+from app.services import incremental as incremental_service
+from app.services import preferences as pref_service
 from app.tools.llm import LlmClient
 
 PAGE_PATH = Path(__file__).resolve().parent / "static" / "index.html"
@@ -126,6 +138,99 @@ async def trip_endpoint(request: TripRequest) -> StreamingResponse:
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+class ExportRequest(BaseModel):
+    itinerary: dict
+    narrative: str | None = None
+    notes: list[str] | None = None
+
+
+class PreferenceRequest(BaseModel):
+    key: str
+    value: str
+    source_text: str
+
+
+@app.post("/api/trip/export")
+async def export_itinerary(request: ExportRequest) -> dict:
+    """把前端已生成的行程渲染成 Markdown。景点库从快照重新加载，不信任前端传来的价格。
+
+    前端回传的是 model_dump，含 computed_field（total 等）；BudgetSummary 的
+    extra="forbid" 会拒绝它们——这是红线设计，不能绕过。因此预算只用 items
+    由代码重建，合计仍由 computed_field 算，不信前端传来的任何数字。
+    """
+    raw = dict(request.itinerary)
+    if raw.get("budget"):
+        budget_raw = dict(raw["budget"])
+        # 只保留输入字段，丢弃所有 computed_field
+        allowed = {"items", "cap"}
+        budget_raw = {k: v for k, v in budget_raw.items() if k in allowed}
+        raw["budget"] = budget_raw
+    itinerary = Itinerary.model_validate(raw)
+    pois: list[Poi] = default_poi_source(itinerary.requirement.destination_city)
+    # 偏好解释写进行程单
+    notes = list(request.notes or [])
+    store = pref_service.load()
+    for pref in store.preferences:
+        explanation = store.explain(pref.key)
+        if explanation:
+            notes.append(explanation)
+    md = itinerary_service.export_markdown(
+        itinerary, pois, narrative=request.narrative, notes=notes
+    )
+    return {"markdown": md}
+
+
+@app.post("/api/trip/change")
+async def change_itinerary(request: dict) -> dict:
+    """增量修改。换景点走局部重排（冻结交通与酒店），其余改动要求全量重跑。
+
+    只接收景点 id，不接收前端算好的时间和价格；重排与预算仍由代码完成。
+    """
+    raw_itinerary = dict(request.get("itinerary") or {})
+    if raw_itinerary.get("budget"):
+        raw_itinerary["budget"] = {
+            k: v for k, v in dict(raw_itinerary["budget"]).items()
+            if k in {"items", "cap"}
+        }
+    itinerary = Itinerary.model_validate(raw_itinerary)
+    change = incremental_service.ChangeRequest.model_validate(request.get("change") or {})
+    city = itinerary.requirement.destination_city
+    pois: list[Poi] = default_poi_source(city)
+    matrix = default_matrix_source(pois)
+    result = incremental_service.apply_change(itinerary, change, pois, matrix)
+    scope = result.scope
+    return {
+        "scope": {
+            "replan_days": list(scope.replan_days),
+            "recluster": scope.recluster,
+            "rebook_lodging": scope.rebook_lodging,
+            "requery_transport": scope.requery_transport,
+            "full_rerun": scope.full_rerun,
+            "description": scope.describe(),
+        },
+        "needs_full_rerun": result.needs_full_rerun,
+        "itinerary": result.itinerary.model_dump(mode="json") if result.itinerary else None,
+        "notes": result.notes,
+    }
+
+
+@app.get("/api/preferences")
+async def get_preferences() -> dict:
+    return pref_service.load().model_dump(mode="json")
+
+
+@app.post("/api/preferences")
+async def add_preference(request: PreferenceRequest) -> dict:
+    store = pref_service.load()
+    from datetime import datetime
+
+    store = pref_service.remember(
+        store, request.key, request.value, request.source_text, now=datetime.now()
+    )
+    pref_service.save(store)
+    return store.model_dump(mode="json")
 
 
 @app.get("/", response_class=HTMLResponse)
