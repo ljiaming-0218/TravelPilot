@@ -1,0 +1,27 @@
+{
+  "version": "v1",
+  "city": "chengdu",
+  "note": "规划假设，不是景点事实。仅用于本次排线，不写回 chengdu_poi.json、不进预算、不对外宣称已核实。官网给了明确建议时长的景点不在此表。",
+  "verified_at": "2026-12-10",
+  "assumptions": {
+    "panda_base": {"hours": 3.0, "basis": "官网科普活动为 2.5 小时，园区面积大，按半日 3 小时保守规划"},
+    "dufu_thatched_cottage": {"hours": 2.0, "basis": "官网未给建议时长，园林与展厅按 2 小时规划"},
+    "wuhou_shrine": {"hours": 2.0, "basis": "官网未给建议时长，文物区与园林按 2 小时规划"},
+    "jinsha_site_museum": {"hours": 2.0, "basis": "闭馆中，仅占位；官网未给建议时长"},
+    "chengdu_museum": {"hours": 2.5, "basis": "官网未给建议时长，四层展厅按 2.5 小时规划"},
+    "sichuan_museum": {"hours": 2.0, "basis": "官网未给建议时长，常规展厅按 2 小时规划"},
+    "jinli_street": {"hours": 1.5, "basis": "官网只给最佳游览时段 8:00-22:30，街区按 1.5 小时规划"},
+    "kuanzhai_alley": {"hours": 1.5, "basis": "官网不可达，街区按 1.5 小时规划"},
+    "peoples_park": {"hours": 1.5, "basis": "官网未给建议时长，喝茶与园林按 1.5 小时规划"},
+    "qingyang_palace": {"hours": 1.0, "basis": "官网未给建议时长，宫观按 1 小时规划"},
+    "wenshu_monastery": {"hours": 1.0, "basis": "官网未给建议时长，寺院按 1 小时规划"},
+    "wangjianglou_park": {"hours": 1.5, "basis": "官网未给建议时长，园林与湖泊按 1.5 小时规划"},
+    "huanhuaxi_park": {"hours": 1.5, "basis": "官网未给建议时长，公园步道按 1.5 小时规划"},
+    "chunxi_road": {"hours": 1.5, "basis": "官网未给建议时长，商圈按 1.5 小时规划"},
+    "chengdu_ifs": {"hours": 1.0, "basis": "官网未给建议时长，打卡与商场按 1 小时规划"},
+    "taikoo_li": {"hours": 1.5, "basis": "官网未给建议时长，开放式街区按 1.5 小时规划"},
+    "dongjiao_memory": {"hours": 2.0, "basis": "官网不可达，园区与展馆按 2 小时规划"},
+    "jiuyanqiao": {"hours": 1.0, "basis": "桥体全天可看，夜景拍照按 1 小时规划"},
+    "yulin_west_road": {"hours": 1.5, "basis": "官网未给建议时长，街区与小酒馆按 1.5 小时规划"}
+  }
+}

@@ -278,7 +278,7 @@
     },
     {
       "id": "ambiguous_hours_10",
-      "description": "开放时间多时段：熊猫基地分季节上下午票，无法判定唯一窗口",
+      "description": "开放时间多时段：人民公园主园未列时间、园中园分季节且仅部分区域适用，无法判定唯一窗口",
       "expected_code": "ambiguous_hours",
       "expected_severity": "warning",
       "requirement": {
@@ -295,7 +295,7 @@
           "day_index": 1,
           "date": "2026-12-15",
           "stops": [
-            { "poi_id": "panda_base", "name": "成都大熊猫繁育研究基地", "start": "10:00", "end": "12:00" }
+            { "poi_id": "peoples_park", "name": "人民公园", "start": "10:00", "end": "12:00" }
           ]
         }
       ],

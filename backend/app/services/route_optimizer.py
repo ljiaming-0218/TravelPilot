@@ -7,7 +7,7 @@ from datetime import time
 
 from pydantic import BaseModel, Field
 
-from app.agents.verifier import parse_opening_hours
+from app.agents.verifier import parse_opening_hours, resolve_opening_rule
 from app.models.poi import UNVERIFIED, Poi
 
 _DURATION_RANGE_RE = re.compile(r"(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)")
@@ -114,6 +114,36 @@ def _recompute(
     return updated
 
 
+def _rebalance(
+    clusters: list[list[Poi]],
+    centroids: list[tuple[float, float]],
+    min_per_day: int,
+    max_per_day: int,
+) -> list[list[Poi]]:
+    """把过满的分区按地理邻近挪到欠载分区，避免 8/1/1 这种排不满的分区。"""
+    balanced = [list(cluster) for cluster in clusters]
+    if len(balanced) < 2:
+        return balanced
+
+    for _ in range(100):
+        sizes = [len(cluster) for cluster in balanced]
+        large = max(range(len(balanced)), key=lambda i: (sizes[i], -i))
+        if sizes[large] <= max_per_day or sizes[large] <= min_per_day:
+            break
+        small = min(range(len(balanced)), key=lambda i: (sizes[i], i))
+        if sizes[small] >= max_per_day:
+            break
+
+        def move_cost(poi: Poi) -> tuple[float, str]:
+            point = (poi.lat, poi.lng)
+            return (_distance(point, centroids[small]) - _distance(point, centroids[large]), poi.id)
+
+        chosen = min(balanced[large], key=move_cost)
+        balanced[large].remove(chosen)
+        balanced[small].append(chosen)
+    return balanced
+
+
 def cluster_pois(pois: list[Poi], k: int, min_per_day: int = 2) -> ClusterResult:
     """地理聚类分区：一区一天。
 
@@ -157,6 +187,8 @@ def cluster_pois(pois: list[Poi], k: int, min_per_day: int = 2) -> ClusterResult
     clusters: list[list[Poi]] = [[] for _ in range(effective_k)]
     for poi, index in zip(routable, assignment):
         clusters[index].append(poi)
+    max_per_day = -(-len(routable) // effective_k)
+    clusters = _rebalance(clusters, centroids, min_per_day, max_per_day)
     return ClusterResult(clusters=clusters, no_coord=no_coord, closed=closed)
 
 
@@ -167,17 +199,30 @@ def _evaluate(
     end_minutes: int,
     weekday: int | None,
     matrix: Mapping[tuple[str, str], int],
+    date: datetime.date | None = None,
 ) -> tuple[tuple[int, int] | None, str | None]:
     if poi.status == "closed":
         return None, f"{poi.name} 当前闭馆"
 
-    spec = parse_opening_hours(poi.opening_hours)
-    if spec is None:
-        return None, f"{poi.name} 开放时间未获取，无法排线"
-    if spec.ambiguous:
-        return None, f"{poi.name} 开放时间存在多时段，无法判定唯一窗口"
-    if weekday is not None and weekday in spec.closed_weekdays:
-        return None, f"{poi.name} 当日闭馆"
+    if poi.opening_rules:
+        resolved = resolve_opening_rule(poi.opening_rules, date)
+        if resolved is None:
+            return None, f"{poi.name} 出行日期未匹配到唯一开放窗口，无法排线"
+        open_time, close_time = resolved.open, resolved.close
+        last_entry = resolved.last_entry
+    else:
+        spec = parse_opening_hours(poi.opening_hours)
+        if spec is None:
+            return None, f"{poi.name} 开放时间未获取，无法排线"
+        if spec.ambiguous:
+            return None, f"{poi.name} 开放时间存在多时段，无法判定唯一窗口"
+        if weekday is not None and weekday in spec.closed_weekdays:
+            return None, f"{poi.name} 当日闭馆"
+        window = spec.window_for(weekday)
+        if window is None:
+            return None, f"{poi.name} 当日开放时间未获取，无法排线"
+        open_time, close_time = window
+        last_entry = spec.last_entry_for(weekday)
 
     duration_hours = parse_duration_hours(poi.suggested_duration_hours)
     if duration_hours is None:
@@ -190,14 +235,8 @@ def _evaluate(
         if commute is None:
             return None, f"缺少 {current_id} → {poi.id} 的通勤矩阵数据"
 
-    window = spec.window_for(weekday)
-    if window is None:
-        return None, f"{poi.name} 当日开放时间未获取，无法排线"
-
-    open_time, close_time = window
     start = max(current_minutes + commute, _to_minutes(open_time))
 
-    last_entry = spec.last_entry_for(weekday)
     if last_entry is not None and start > _to_minutes(last_entry):
         return None, f"{poi.name} 预计 {_fmt(start)} 抵达，晚于停止入馆 {_fmt(_to_minutes(last_entry))}"
 
@@ -238,7 +277,9 @@ def plan_day(
     while remaining:
         best: tuple[tuple[int, int, str], int, int, Poi] | None = None
         for poi in remaining:
-            feasible, reason = _evaluate(poi, current_id, current_minutes, end_minutes, weekday, matrix)
+            feasible, reason = _evaluate(
+                poi, current_id, current_minutes, end_minutes, weekday, matrix, date
+            )
             if feasible is None:
                 reasons[poi.id] = reason or "未排入"
                 continue

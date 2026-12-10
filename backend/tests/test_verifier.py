@@ -140,7 +140,7 @@ def test_unverified_hours_is_warning_not_error(poi_lookup: dict[str, Poi]) -> No
 
 
 def test_ambiguous_hours_is_warning_not_error(poi_lookup: dict[str, Poi]) -> None:
-    day = DayPlan(day_index=1, date=TUESDAY, stops=[stop("panda_base", "熊猫基地", "10:00", "12:00")])
+    day = DayPlan(day_index=1, date=TUESDAY, stops=[stop("peoples_park", "人民公园", "10:00", "12:00")])
     issues = vf.check_opening_hours(day, poi_lookup)
     assert [i.code for i in issues] == ["ambiguous_hours"]
     assert issues[0].severity == "warning"

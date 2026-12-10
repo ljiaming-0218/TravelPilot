@@ -10,12 +10,13 @@ from langgraph.graph import END, START, StateGraph
 from app.agents import hotel_agent, transport_agent
 from app.agents.poi_agent import load_city_pois, select_candidates
 from app.agents.super_agent import CollectionState, collect
-from app.agents.verifier import VerificationReport, parse_opening_hours, verify
+from app.agents.verifier import VerificationReport, parse_opening_hours, resolve_opening_rule, verify
 from app.models.budget import BudgetItem, BudgetSummary
 from app.models.itinerary import DayPlan, Itinerary, Stop
 from app.models.poi import UNVERIFIED, Poi
 from app.models.requirement import TripRequirement
 from app.services import budget_service
+from app.services.duration_assumptions import load_assumptions, planning_duration
 from app.services.narrative import write_narrative
 from app.services.route_optimizer import cluster_pois, plan_day
 from app.services.ticket_price import parse_ticket_price
@@ -36,10 +37,8 @@ NODE_SEQUENCE = (
 
 DAY_START = datetime.time(9, 30)
 DAY_END = datetime.time(20, 0)
-CANDIDATE_LIMIT = 10
+CANDIDATE_LIMIT = 14
 MIN_POIS_PER_DAY = 2
-DEFAULT_VISIT_HOURS = 2.0
-DEFAULT_VISIT_LABEL = f"{DEFAULT_VISIT_HOURS:g} 小时（规划假设，非官方建议时长）"
 
 
 def _use_snapshot() -> bool:
@@ -273,7 +272,15 @@ def fetch_pois(state: GraphState) -> GraphState:
 
     notes = list(state.get("notes", []))
     schedulable: list[Poi] = []
+    start = requirement.start_date or (deps.now().date() if deps.now else datetime.date.today())
+    trip_dates = [start + datetime.timedelta(days=i) for i in range(requirement.days)]
     for poi in candidates:
+        if poi.opening_rules:
+            if all(resolve_opening_rule(poi.opening_rules, day) for day in trip_dates):
+                schedulable.append(poi)
+            else:
+                notes.append(f"{poi.name} 出行日期未匹配到唯一开放窗口，不参与分区")
+            continue
         spec = parse_opening_hours(poi.opening_hours)
         if spec is None:
             notes.append(f"{poi.name} 开放时间未获取，不参与分区")
@@ -312,17 +319,15 @@ def cluster(state: GraphState) -> GraphState:
 
 def _planning_pois(pois: list[Poi], notes: list[str]) -> list[Poi]:
     """建议时长未获取或只是经验值时套用显式标注的规划假设，只影响本次排线，不写回景点库。"""
+    assumptions = load_assumptions()
     planned: list[Poi] = []
     for poi in pois:
-        duration = poi.suggested_duration_hours
-        if UNVERIFIED in duration:
-            notes.append(f"{poi.name} 建议时长未获取，按 {DEFAULT_VISIT_LABEL} 排线")
-            planned.append(poi.model_copy(update={"suggested_duration_hours": DEFAULT_VISIT_LABEL}))
-        elif "经验值" in duration:
-            notes.append(f"{poi.name} 建议时长是经验值而非官方数据，按 {DEFAULT_VISIT_LABEL} 排线")
-            planned.append(poi.model_copy(update={"suggested_duration_hours": DEFAULT_VISIT_LABEL}))
-        else:
+        label, note = planning_duration(poi, assumptions)
+        if note is None:
             planned.append(poi)
+            continue
+        notes.append(note)
+        planned.append(poi.model_copy(update={"suggested_duration_hours": label}))
     return planned
 
 

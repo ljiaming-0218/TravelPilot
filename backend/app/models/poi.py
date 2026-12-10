@@ -1,10 +1,43 @@
 from __future__ import annotations
 
+from datetime import time
 from typing import Literal
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 UNVERIFIED = "未获取"
+
+
+class OpeningRule(BaseModel):
+    """从官网原文拆出的、可按日期选中的唯一开放窗口。
+
+    这里只记录原文已经给出的月份/星期与时段，不做推断。选不中时视为未获取。
+    """
+
+    months: list[int] | None = None
+    weekdays: list[int] | None = None
+    open: time
+    close: time
+    last_entry: time | None = None
+    note: str = ""
+
+    @field_validator("months")
+    @classmethod
+    def _months_valid(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if not value or any(not 1 <= m <= 12 for m in value):
+            raise ValueError("months 必须是 1-12 的非空列表")
+        return value
+
+    @field_validator("weekdays")
+    @classmethod
+    def _weekdays_valid(cls, value: list[int] | None) -> list[int] | None:
+        if value is None:
+            return None
+        if not value or any(not 0 <= w <= 6 for w in value):
+            raise ValueError("weekdays 必须是 0-6 的非空列表（0=周一）")
+        return value
 
 
 class Poi(BaseModel):
@@ -22,6 +55,7 @@ class Poi(BaseModel):
     coord_source: str = UNVERIFIED
 
     opening_hours: str
+    opening_rules: list[OpeningRule] = Field(default_factory=list)
     ticket_price: str
     reservation_required: bool | None = None
     indoor: bool | None = None

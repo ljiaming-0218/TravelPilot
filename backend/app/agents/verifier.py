@@ -1,14 +1,15 @@
 from __future__ import annotations
 
 import re
-from datetime import time
+from collections.abc import Sequence
+from datetime import date, time
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
 from app.models.budget import BudgetSummary
 from app.models.itinerary import DayPlan, Itinerary
-from app.models.poi import UNVERIFIED, Poi
+from app.models.poi import UNVERIFIED, OpeningRule, Poi
 
 IssueCode = Literal[
     "time_overlap",
@@ -88,6 +89,35 @@ class OpeningSpec(BaseModel):
         if weekday is None and self.default_last_entry is None and self.weekday_last_entry:
             return min(self.weekday_last_entry.values())
         return self.default_last_entry
+
+
+class ResolvedWindow(BaseModel):
+    open: time
+    close: time
+    last_entry: time | None = None
+    note: str = ""
+
+
+def resolve_opening_rule(
+    rules: Sequence[OpeningRule], day: date | None
+) -> ResolvedWindow | None:
+    """按出行日期从官网原文拆出的规则里选唯一窗口；选不中就不猜。"""
+    if not rules or day is None:
+        return None
+    matched = [
+        rule
+        for rule in rules
+        if (rule.months is None or day.month in rule.months)
+        and (rule.weekdays is None or day.weekday() in rule.weekdays)
+    ]
+    if not matched:
+        return None
+    if len({(r.open, r.close, r.last_entry) for r in matched}) != 1:
+        return None
+    rule = matched[0]
+    return ResolvedWindow(
+        open=rule.open, close=rule.close, last_entry=rule.last_entry, note=rule.note
+    )
 
 
 def _parse_time(hour: str, minute: str) -> time | None:
@@ -279,57 +309,74 @@ def check_opening_hours(day: DayPlan, poi_lookup: dict[str, Poi]) -> list[Issue]
             )
             continue
 
-        spec = parse_opening_hours(poi.opening_hours)
-        if spec is None:
-            issues.append(
-                Issue(
-                    code="unverified_hours",
-                    severity="warning",
-                    message=f"{poi.name} 开放时间未获取，无法校验",
-                    day_index=day.day_index,
-                    poi_id=stop.poi_id,
+        if poi.opening_rules:
+            resolved = resolve_opening_rule(poi.opening_rules, day.date)
+            if resolved is None:
+                issues.append(
+                    Issue(
+                        code="ambiguous_hours",
+                        severity="warning",
+                        message=f"{poi.name} 出行日期未匹配到唯一开放窗口，无法校验",
+                        day_index=day.day_index,
+                        poi_id=stop.poi_id,
+                    )
                 )
-            )
-            continue
-
-        if spec.ambiguous:
-            issues.append(
-                Issue(
-                    code="ambiguous_hours",
-                    severity="warning",
-                    message=f"{poi.name} 开放时间存在多时段或季节性差异，无法判定唯一窗口",
-                    day_index=day.day_index,
-                    poi_id=stop.poi_id,
+                continue
+            open_time, close_time = resolved.open, resolved.close
+            last_entry = resolved.last_entry
+        else:
+            spec = parse_opening_hours(poi.opening_hours)
+            if spec is None:
+                issues.append(
+                    Issue(
+                        code="unverified_hours",
+                        severity="warning",
+                        message=f"{poi.name} 开放时间未获取，无法校验",
+                        day_index=day.day_index,
+                        poi_id=stop.poi_id,
+                    )
                 )
-            )
-            continue
+                continue
 
-        if weekday is not None and weekday in spec.closed_weekdays:
-            issues.append(
-                Issue(
-                    code="opening_hours",
-                    severity="error",
-                    message=f"{poi.name} 当日闭馆（周{WEEKDAY_NAMES[weekday]}）",
-                    day_index=day.day_index,
-                    poi_id=stop.poi_id,
+            if spec.ambiguous:
+                issues.append(
+                    Issue(
+                        code="ambiguous_hours",
+                        severity="warning",
+                        message=f"{poi.name} 开放时间存在多时段或季节性差异，无法判定唯一窗口",
+                        day_index=day.day_index,
+                        poi_id=stop.poi_id,
+                    )
                 )
-            )
-            continue
+                continue
 
-        window = spec.window_for(weekday)
-        if window is None:
-            issues.append(
-                Issue(
-                    code="unverified_hours",
-                    severity="warning",
-                    message=f"{poi.name} 当日开放时间未获取，无法校验",
-                    day_index=day.day_index,
-                    poi_id=stop.poi_id,
+            if weekday is not None and weekday in spec.closed_weekdays:
+                issues.append(
+                    Issue(
+                        code="opening_hours",
+                        severity="error",
+                        message=f"{poi.name} 当日闭馆（周{WEEKDAY_NAMES[weekday]}）",
+                        day_index=day.day_index,
+                        poi_id=stop.poi_id,
+                    )
                 )
-            )
-            continue
+                continue
 
-        open_time, close_time = window
+            window = spec.window_for(weekday)
+            if window is None:
+                issues.append(
+                    Issue(
+                        code="unverified_hours",
+                        severity="warning",
+                        message=f"{poi.name} 当日开放时间未获取，无法校验",
+                        day_index=day.day_index,
+                        poi_id=stop.poi_id,
+                    )
+                )
+                continue
+
+            open_time, close_time = window
+            last_entry = spec.last_entry_for(weekday)
         if stop.start < open_time:
             issues.append(
                 Issue(
@@ -341,7 +388,6 @@ def check_opening_hours(day: DayPlan, poi_lookup: dict[str, Poi]) -> list[Issue]
                 )
             )
 
-        last_entry = spec.last_entry_for(weekday)
         if last_entry is not None and stop.start > last_entry:
             issues.append(
                 Issue(
