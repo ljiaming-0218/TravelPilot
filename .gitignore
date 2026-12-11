@@ -29,3 +29,6 @@ transit_progress.json
 
 # 运行时偏好数据（用户本地）
 backend/data/preferences.json
+
+# 工具内部产物（工作日志与渲染截图）
+.workbuddy/

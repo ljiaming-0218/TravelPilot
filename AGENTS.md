@@ -4,7 +4,7 @@
 
 ## 0. 权威顺序
 
-当前用户指示 > 本文件 > `D:\新建文件夹\TravelPilot-旅游规划Agent方案 v5.md` > 默认习惯。
+当前用户指示 > 本文件 > TravelPilot 旅游规划 Agent 方案 v5（本地设计基线文档） > 默认习惯。
 
 v5（2026-12-09 定稿）是**设计基线**，其中的结论不再重新争论。但 v5 里有几处与本机实际情况不符，**以本文件第 2 节的核实结果为准**。
 
@@ -25,7 +25,7 @@ v5（2026-12-09 定稿）是**设计基线**，其中的结论不再重新争论
 
 ## 2. 已核实 / 未核实（2026-12-09 对着代码核过）
 
-v5 第四节要求"先对着三个项目的代码核实再写简历"，核实结果如下。**写简历时只能引用"已核实"那一列。**
+v5 第四节要求"先对着三个历史项目的代码核实可复用能力"，核实结果如下。**对外陈述时只能引用"已核实"那一列。**
 
 | 能力 | 状态 | 证据 |
 | --- | --- | --- |
@@ -37,16 +37,13 @@ v5 第四节要求"先对着三个项目的代码核实再写简历"，核实结
 | WorkPilot：BM25 | **已核实** | `backend/retrieval/bm25.py` + `tests/test_bm25.py` |
 | WorkPilot：RRF 双路召回 | **不成立** | `backend/retrieval/retriever.py` 只有 `BM25Retriever`，没有 RRF |
 | WorkPilot：评估 A/B | **已核实** | `eval/{runner,metrics,phase22_ab,cases}.py` + `eval/results/phase22_ab/` |
-| DocRAG：Dense + BM25 + RRF + Rerank | **已核实（据其 AGENTS.md）** | `E:\DocRAG\AGENTS.md` 第 0.1 / 31–35 节 |
-| DocRAG：离线评估（Recall/MRR/nDCG） | **已核实（据其 AGENTS.md）** | `E:\DocRAG\eval` |
-| Fly_Agent：全部能力 | **无法核实** | `E:\Fly_Agent` 是**空目录**（2026-12-02 建，无文件） |
+| DocRAG：Dense + BM25 + RRF + Rerank | **已核实（据其 AGENTS.md）** | DocRAG 仓库 `AGENTS.md` 第 0.1 / 31–35 节 |
+| DocRAG：离线评估（Recall/MRR/nDCG） | **已核实（据其 AGENTS.md）** | DocRAG 仓库 `eval/` |
+| Fly_Agent：全部能力 | **无法核实** | Fly_Agent 是**空目录**（2026-12-02 建，无文件） |
 
-**结论：** v5 里"BM25 + RRF 双路召回"应归给 **DocRAG**，不是 WorkPilot。**Fly_Agent 那条（super_agent 意图路由 / 双路召回 / 精确查询防幻觉）不能写进简历**，除非找到代码。
+**结论：** v5 里"BM25 + RRF 双路召回"应归给 **DocRAG**，不是 WorkPilot。**Fly_Agent 那条（super_agent 意图路由 / 双路召回 / 精确查询防幻觉）不可引用为已实现能力**，除非找到代码。
 
-代码位置（都不在本项目目录内，读写用绝对路径）：
-- WorkPilot：`E:\文档\ChatGPT\New project\review-workpilot`
-- DocRAG：`E:\DocRAG`
-- Fly_Agent：`E:\Fly_Agent`（空）
+三个历史项目都不在本仓库内，需在本地另行访问，路径不写进本文件。
 
 待核实的疑点：WorkPilot `requirements.txt` 写的是 `openai>=3,<4`，与官方 SDK 主版本对不上，接 LLM 前先确认这一行。
 
@@ -56,21 +53,21 @@ v5 第四节要求"先对着三个项目的代码核实再写简历"，核实结
 
 | Key | 用途 | 状态 |
 | --- | --- | --- |
-| LLM：魔搭 ModelScope OpenAI 兼容推理接口 | LLM（走 API，不走本地；16GB + MX450 跑不动本地大模型） | **已配置并实测**：`DEEPSEEK_BASE_URL=https://api-inference.modelscope.cn/v1/`，`DEEPSEEK_MODEL=deepseek-ai/DeepSeek-V4-Flash-Vision-Exp` |
+| LLM：魔搭 ModelScope OpenAI 兼容推理接口 | LLM（走 API，不走本地；16GB + MX450 跑不动本地大模型） | **已配置并实测**：`DEEPSEEK_BASE_URL=https://api-inference.modelscope.cn/v1/`，`DEEPSEEK_MODEL=deepseek-ai/DeepSeek-V4.1-Flash-1017` |
 | 高德开放平台 | POI / 路线 / 天气 | **已配置并实测**（IP 定位接口 `status=1, infocode=10000`）；Web 服务 Key |
 | 飞常准 VariFlight AI（Aviation MCP） | 航班 + 铁路车次/票价快照，新账号送 ¥50 额度 | 待获取（P3）；注意 `ai.variflight.com` 的 Aviation MCP 送 ¥50 但主要是航班，铁路工具在 `cmcp.variflight.com`，是否同账号互通待测 |
 | Tavily | 酒店 / 景点线索搜索（只做线索，不做价格） | 待获取（P3） |
 
 **Key 只放 `.env`，`.env` 进 `.gitignore`，不得出现在代码 / Git / 截图 / 聊天里。**
 
-**模型 ID 会变**：魔搭上 `DeepSeek-V3.2`、`DeepSeek-V4-Flash-0731`、`DeepSeek-V4.1-Flash`、`DeepSeek-V4-Pro` 在 2026-12-09 实测均报 `has no provider supported`，只有 `DeepSeek-V4-Flash-Vision-Exp` 可用。P2 接 LLM 时若报该错，重新探测可用模型 ID，不要写死以为永久有效。
+**模型 ID 会变**：魔搭上的模型会下线，写死等于埋雷。2026-12-09 实测只有 `DeepSeek-V4-Flash-Vision-Exp` 可用；2026-12-11 复测该模型已报 `has no provider supported`，改用 `deepseek-ai/DeepSeek-V4.1-Flash-1017` 可用。启动报该错时重新探测可用模型 ID，不要写死以为永久有效。
 
 ## 4. 阶段拆解（按依赖顺序，不设工期）
 
 ### P0 · 数据地基与骨架（不需要任何 key）
 
 - 建目录骨架（见第 6 节），`requirements.txt` **按阶段写**，不要一次写全量依赖。
-- 新建 conda 环境 `travelpilot`（Python 3.11）。本机 Anaconda 在 `D:\anaconda3`，现有环境只有 `base`(3.12.4) / `docrag` / `geat_final`。**建环境前先问用户。**
+- 新建 conda 环境 `travelpilot`（Python 3.11）。**建环境前先问用户。**
 - 手工整理 **20 个成都景点**结构化 JSON：名字、坐标、开放时间、门票、建议时长、适合人群、适合人群标签。**逐个官网核对**，每条带 `source_url` + `verified_at`。
 - 成都经验区间表：住宿市中心连锁 200–350 元/晚（中位数 275）、餐饮 100–200 元/人/天（中位数 150）。来源标"经验区间，未核实"。
 
@@ -151,7 +148,7 @@ v5 第四节要求"先对着三个项目的代码核实再写简历"，核实结
 ## 6. 目录结构
 
 ```
-travelpilot/                     # 实际根目录：E:\Qoderwork\trip_Agent
+travelpilot/                     # 项目根目录
 ├── backend/
 │   ├── app/
 │   │   ├── main.py              # FastAPI 入口，SSE 接口 + 极简 HTML 页
@@ -259,10 +256,10 @@ travelpilot/                     # 实际根目录：E:\Qoderwork\trip_Agent
 
 ### 命令
 
-conda 的 `conda run -n travelpilot python` 在本目录会报错并弹交互提示，直接用解释器绝对路径：
+conda 的 `conda run -n travelpilot python` 在本目录会报错并弹交互提示，直接用该环境的解释器绝对路径（下面是占位写法，换机器需替换成实际 conda 根目录）：
 
 ```bash
-"D:/anaconda3/envs/travelpilot/python.exe" -m pytest -q
+"<conda 根>/envs/travelpilot/python.exe" -m pytest -q
 ```
 
 ### P1 实际交付（2026-12-09）
@@ -287,7 +284,7 @@ conda 的 `conda run -n travelpilot python` 在本目录会报错并弹交互提
 - 红线：匹配器只接收 `CandidateIdentity`（key / 名称 / 地址 / 别名），**看不到任何数值**；价格 / 时间 / 坐标一律从 `CandidateEvidence.value` 原样拷贝。默认 `SimilarityResolver` 用 difflib，不调用 LLM。
 - 来源分级 `official > wiki > third_party`：第三方只进 `notes`；同级多值冲突不写；无来源 URL / 空值 / `未获取` 拒绝；坐标必须 `lat` + `lng` + `coord_source` 成套且同优先级层。
 - `EvidenceProvider` 是可注入接口。当前 `StaticEvidenceProvider` 只读本地 JSON 快照；**P3 接高德 / Tavily 时实现新的 provider，决策逻辑不改**。
-- 用法：`"D:/anaconda3/envs/travelpilot/python.exe" -m app.agents.enrichment_agent --input backend/data/chengdu_poi.json --candidates <快照.json> [--report <报告.json>] [--write <输出.json>]`（工作目录 `backend` 或从项目根用绝对路径）。
+- 用法：`"<conda 根>/envs/travelpilot/python.exe" -m app.agents.enrichment_agent --input backend/data/chengdu_poi.json --candidates <快照.json> [--report <报告.json>] [--write <输出.json>]`（工作目录 `backend` 或从项目根用绝对路径）。
 - 测试：`test_enrichment_agent.py` 19 条；全量回归 **90 passed**。
 
 ### P2 实际交付（2026-12-09）
